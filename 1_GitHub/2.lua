@@ -1776,7 +1776,7 @@ end
 -- Feature rows, option values and authentication stay owned by this script.
 local g_vipserver_EnsureHackMenu
 do
-    local VERSION = "LunarSettings.V9.18.NoKickToggle"
+    local VERSION = "LunarSettings.V9.21.StackDefaults"
     local function runtime()
         local state = _G.LunarNativeSettingsRuntime
         if type(state) ~= "table" then state = {}; _G.LunarNativeSettingsRuntime = state end
@@ -1995,83 +1995,108 @@ do
             GetFunc=function() return featureState().Settings[key] end,
             SetFunc=function(c,v) return featureState().SetWallColor(key,value(c,v)) end})
     end
-    -- === CUSTOM AIMBOT STACK (online StackCombat se adapt kiya) ===
-    -- Har section per-mode values deta hai: Hip, Scope, Shotgun, Sniper.
+    -- === CUSTOM AIMBOT STACK ===
+    -- Online file ke "CUSTOM AIMBOT SETTING" ka poora layout, labels, ranges
+    -- aur defaults (1-100 speed/FOV, dist display x5, bone 1-4, condition 1-2).
+    local TitleSwitcher=AliasMap.TitleSwitcher or AliasMap.Switcher
     local AimStack={}
-    local function stackSwitch(key,label,parent)
+    local function stSwitch(key,label,parent)
         return {Key="LunarStack_"..key,UI=AliasMap.Switcher,Text=label,ExpandHandle=parent,
             GetFunc=function() return featureState().Settings[key]==true end,
             SetFunc=function(c,v) return featureState().SetStackToggle(key,value(c,v)) end}
     end
-    local function stackChoice(key,label,parent,texts,values)
-        return {Key="LunarStack_"..key,UI=AliasMap.Switcher,Text=label,ExpandHandle=parent,
-            SwitcherText=texts,SwitcherValue=values,
-            GetFunc=function() return featureState().Settings[key] end,
-            SetFunc=function(c,v) return featureState().SetStackValue(key,value(c,v)) end}
-    end
-    local function stackSlider(key,label,lo,hi,parent)
+    local function stSlider(key,label,lo,hi,parent,scale)
+        scale=scale or 1
         return rangeItem("LunarStack_"..key,label,lo,hi,parent,
-            function() return featureState().Settings[key] end,
-            function(v) return featureState().SetStackValue(key,v) end)
+            function()
+                local v=featureState().Settings[key] or lo
+                if scale~=1 then v=math.floor(v/scale) end
+                return v
+            end,
+            function(v)
+                featureState().SetStackValue(key,(tonumber(v) or lo)*scale)
+                return true
+            end)
     end
-    local BONES={"Head","Chest","Body","Pelvis"}
-    -- Master: purane AIMBOT V1 master jaisa hi (ek hi AimTouchEnable flag).
-    AimStack[#AimStack+1]={Key="LunarStack_Master",UI=AliasMap.Switcher,
-        Text="✦ CUSTOM AIMBOT  (Master)",ExpandIndex=0,
+    AimStack[#AimStack+1]={Key="LunarStack_Master",UI=TitleSwitcher,Text="CUSTOM AIMBOT SETTING",ExpandIndex=0,
         EventType=F.AimSettingsEventType,EventID=F.AimSettingsEventID,
         GetFunc=function() return featureState().Settings.AimEnabled end,
         SetFunc=function(c,v) featureState().SetAim(value(c,v));return true end}
-    -- HIP / ALL WEAPON
-    AimStack[#AimStack+1]=stackSwitch("StackAimHipfire","   AIMBOT ONLY [ALL WEAPON]","LunarStack_Master")
-    if sliderReady then
-        AimStack[#AimStack+1]=stackSlider("StackAimHipSpeed","      Hip Speed",100,120,"LunarStack_StackAimHipfire")
-        AimStack[#AimStack+1]=stackSlider("StackAimHipFOV","      Hip FOV",10,100,"LunarStack_StackAimHipfire")
-        AimStack[#AimStack+1]=stackSlider("StackAimHipDist","      Hip Distance (m)",50,400,"LunarStack_StackAimHipfire")
-    end
-    AimStack[#AimStack+1]=stackChoice("StackAimHipBone","      Hip Aim Bone","LunarStack_StackAimHipfire",BONES,{1,2,3,4})
-    AimStack[#AimStack+1]=stackChoice("StackAimHipCond","      Hip Trigger","LunarStack_StackAimHipfire",{"Fire only","Always"},{1,2})
-    AimStack[#AimStack+1]=stackSwitch("StackAimHipIgBot","      Hip Ignore Bots","LunarStack_StackAimHipfire")
-    AimStack[#AimStack+1]=stackSwitch("StackAimHipIgKnock","      Hip Ignore Knocked","LunarStack_StackAimHipfire")
-    AimStack[#AimStack+1]=stackSwitch("StackAimHipVis","      Hip Wall Check","LunarStack_StackAimHipfire")
-    -- SCOPE / ALL WEAPON
-    AimStack[#AimStack+1]=stackSwitch("StackAimScopeAll","   SCOPE AIMBOT [ALL WEAPON]","LunarStack_Master")
-    if sliderReady then
-        AimStack[#AimStack+1]=stackSlider("StackAimScopeSpeed","      Scope Speed",100,120,"LunarStack_StackAimScopeAll")
-        AimStack[#AimStack+1]=stackSlider("StackAimScopeFOV","      Scope FOV",10,100,"LunarStack_StackAimScopeAll")
-        AimStack[#AimStack+1]=stackSlider("StackAimScopeDist","      Scope Distance (m)",50,400,"LunarStack_StackAimScopeAll")
-        AimStack[#AimStack+1]=stackSlider("StackAimScopePred","      Scope Prediction",0,100,"LunarStack_StackAimScopeAll")
-        AimStack[#AimStack+1]=stackSlider("StackAimScopeRecoil","      Recoil Kick ADS",0,50,"LunarStack_StackAimScopeAll")
-    end
-    AimStack[#AimStack+1]=stackChoice("StackAimScopeBone","      Scope Aim Bone","LunarStack_StackAimScopeAll",BONES,{1,2,3,4})
-    AimStack[#AimStack+1]=stackChoice("StackAimScopeCond","      Scope Trigger","LunarStack_StackAimScopeAll",{"Fire only","Always"},{1,2})
-    AimStack[#AimStack+1]=stackSwitch("StackAimScopeIgBot","      Scope Ignore Bots","LunarStack_StackAimScopeAll")
-    AimStack[#AimStack+1]=stackSwitch("StackAimScopeIgKnock","      Scope Ignore Knocked","LunarStack_StackAimScopeAll")
-    AimStack[#AimStack+1]=stackSwitch("StackAimScopeVis","      Scope Wall Check","LunarStack_StackAimScopeAll")
-    -- SHOTGUN
-    AimStack[#AimStack+1]=stackSwitch("StackAimSG","   SHOTGUN AIMBOT","LunarStack_Master")
-    if sliderReady then
-        AimStack[#AimStack+1]=stackSlider("StackAimSGSpeed","      Shotgun Speed",100,120,"LunarStack_StackAimSG")
-        AimStack[#AimStack+1]=stackSlider("StackAimSGFOV","      Shotgun FOV",10,100,"LunarStack_StackAimSG")
-        AimStack[#AimStack+1]=stackSlider("StackAimSGDist","      Shotgun Distance (m)",50,400,"LunarStack_StackAimSG")
-    end
-    AimStack[#AimStack+1]=stackChoice("StackAimSGBone","      Shotgun Aim Bone","LunarStack_StackAimSG",BONES,{1,2,3,4})
-    AimStack[#AimStack+1]=stackChoice("StackAimSGCond","      Shotgun Trigger","LunarStack_StackAimSG",{"Fire only","Always"},{1,2})
-    AimStack[#AimStack+1]=stackSwitch("StackAimSGIgBot","      Shotgun Ignore Bots","LunarStack_StackAimSG")
-    AimStack[#AimStack+1]=stackSwitch("StackAimSGIgKnock","      Shotgun Ignore Knocked","LunarStack_StackAimSG")
-    AimStack[#AimStack+1]=stackSwitch("StackAimSGVis","      Shotgun Wall Check","LunarStack_StackAimSG")
-    -- SNIPER
-    AimStack[#AimStack+1]=stackSwitch("StackAimSniper","   SNIPER AIMBOT","LunarStack_Master")
-    if sliderReady then
-        AimStack[#AimStack+1]=stackSlider("StackAimSniperSpeed","      Sniper Speed",100,120,"LunarStack_StackAimSniper")
-        AimStack[#AimStack+1]=stackSlider("StackAimSniperFOV","      Sniper FOV",10,100,"LunarStack_StackAimSniper")
-        AimStack[#AimStack+1]=stackSlider("StackAimSniperDist","      Sniper Distance (m)",50,400,"LunarStack_StackAimSniper")
-        AimStack[#AimStack+1]=stackSlider("StackAimSniperPred","      Sniper Prediction",0,100,"LunarStack_StackAimSniper")
-    end
-    AimStack[#AimStack+1]=stackChoice("StackAimSniperBone","      Sniper Aim Bone","LunarStack_StackAimSniper",BONES,{1,2,3,4})
-    AimStack[#AimStack+1]=stackChoice("StackAimSniperCond","      Sniper Trigger","LunarStack_StackAimSniper",{"Fire only","Always"},{1,2})
-    AimStack[#AimStack+1]=stackSwitch("StackAimSniperIgBot","      Sniper Ignore Bots","LunarStack_StackAimSniper")
-    AimStack[#AimStack+1]=stackSwitch("StackAimSniperIgKnock","      Sniper Ignore Knocked","LunarStack_StackAimSniper")
-    AimStack[#AimStack+1]=stackSwitch("StackAimSniperVis","      Sniper Wall Check","LunarStack_StackAimSniper")
+
+    -- HIPFIRE
+    AimStack[#AimStack+1]={Key="LunarStack_StackAimHipfire",UI=TitleSwitcher,Text="   AIMBOT ONLY [ALL WEAPON]",
+        ExpandHandle="LunarStack_Master",ExpandIndex=0,
+        GetFunc=function() return featureState().Settings.StackAimHipfire==true end,
+        SetFunc=function(c,v) return featureState().SetStackToggle("StackAimHipfire",value(c,v)) end}
+    AimStack[#AimStack+1]=stSwitch("StackAimHipIgKnock","      Ignore Knocked","LunarStack_StackAimHipfire")
+    AimStack[#AimStack+1]=stSwitch("StackAimHipIgBot","      Ignore Bots","LunarStack_StackAimHipfire")
+    AimStack[#AimStack+1]=stSwitch("StackAimHipVis","      Visibility Check","LunarStack_StackAimHipfire")
+    -- Hip Bone/Speed online file me saare modes par apply hote hain.
+    AimStack[#AimStack+1]=rangeItem("LunarStack_StackAimHipBone","      Bone Target (1-4)",1,4,"LunarStack_StackAimHipfire",
+        function() return featureState().Settings.StackAimHipBone end,
+        function(v)
+            local f=featureState()
+            for _,k in ipairs({"StackAimHipBone","StackAimScopeBone","StackAimSniperBone","StackAimSGBone"}) do f.SetStackValue(k,v,true) end
+            f.MarkDirty(true)
+            return true
+        end)
+    AimStack[#AimStack+1]=stSlider("StackAimHipCond","      Condition (1-2)",1,2,"LunarStack_StackAimHipfire")
+    AimStack[#AimStack+1]=rangeItem("LunarStack_StackAimHipSpeed","      Aim Speed [ 40-50 ]",1,100,"LunarStack_StackAimHipfire",
+        function() return featureState().Settings.StackAimHipSpeed end,
+        function(v)
+            local f=featureState()
+            for _,k in ipairs({"StackAimHipSpeed","StackAimScopeSpeed","StackAimSniperSpeed","StackAimSGSpeed"}) do f.SetStackValue(k,v,true) end
+            f.MarkDirty(true)
+            return true
+        end)
+    AimStack[#AimStack+1]=stSlider("StackAimHipFOV","      FOV Range [20-30]",1,100,"LunarStack_StackAimHipfire")
+    AimStack[#AimStack+1]=stSlider("StackAimHipDist","      Distance [ 60-70 ]",1,100,"LunarStack_StackAimHipfire",5)
+
+    -- SCOPE ALL
+    AimStack[#AimStack+1]={Key="LunarStack_StackAimScopeAll",UI=TitleSwitcher,Text="   SCOPE AIMBOT [ALL WEAPON]",
+        ExpandHandle="LunarStack_Master",ExpandIndex=0,
+        GetFunc=function() return featureState().Settings.StackAimScopeAll==true end,
+        SetFunc=function(c,v) return featureState().SetStackToggle("StackAimScopeAll",value(c,v)) end}
+    AimStack[#AimStack+1]=stSwitch("StackAimScopeIgKnock","      Ignore Knocked","LunarStack_StackAimScopeAll")
+    AimStack[#AimStack+1]=stSwitch("StackAimScopeIgBot","      Ignore Bots","LunarStack_StackAimScopeAll")
+    AimStack[#AimStack+1]=stSwitch("StackAimScopeVis","      Visibility Check","LunarStack_StackAimScopeAll")
+    AimStack[#AimStack+1]=stSlider("StackAimScopeBone","      Bone Target (1-4)",1,4,"LunarStack_StackAimScopeAll")
+    AimStack[#AimStack+1]=stSlider("StackAimScopeCond","      Condition (1-2)",1,2,"LunarStack_StackAimScopeAll")
+    AimStack[#AimStack+1]=stSlider("StackAimScopeSpeed","      Speed (40-50)",1,100,"LunarStack_StackAimScopeAll")
+    AimStack[#AimStack+1]=stSlider("StackAimScopeFOV","      FOV Range [20-30]",1,100,"LunarStack_StackAimScopeAll")
+    AimStack[#AimStack+1]=stSlider("StackAimScopeDist","      Distance [ 60-70 ]",1,100,"LunarStack_StackAimScopeAll",5)
+    AimStack[#AimStack+1]=stSlider("StackAimScopePred","      Movement Prediction (0-100)",0,100,"LunarStack_StackAimScopeAll")
+    AimStack[#AimStack+1]=stSlider("StackAimScopeRecoil","      Recoil Kick Ads (5 to 10)",0,50,"LunarStack_StackAimScopeAll")
+
+    -- AIMBOT SHOTGUN
+    AimStack[#AimStack+1]={Key="LunarStack_StackAimSG",UI=TitleSwitcher,Text="   ALL SHOTGUN AIMBOT",
+        ExpandHandle="LunarStack_Master",ExpandIndex=0,
+        GetFunc=function() return featureState().Settings.StackAimSG==true end,
+        SetFunc=function(c,v) return featureState().SetStackToggle("StackAimSG",value(c,v)) end}
+    AimStack[#AimStack+1]=stSwitch("StackAimSGIgKnock","      Ignore Knocked","LunarStack_StackAimSG")
+    AimStack[#AimStack+1]=stSwitch("StackAimSGIgBot","      Ignore Bots","LunarStack_StackAimSG")
+    AimStack[#AimStack+1]=stSwitch("StackAimSGVis","      Visibility Check","LunarStack_StackAimSG")
+    AimStack[#AimStack+1]=stSlider("StackAimSGBone","      Bone Target (1-4)",1,4,"LunarStack_StackAimSG")
+    AimStack[#AimStack+1]=stSlider("StackAimSGCond","      Condition (1-2)",1,2,"LunarStack_StackAimSG")
+    AimStack[#AimStack+1]=stSlider("StackAimSGSpeed","      Speed Aim [100-Max]",1,100,"LunarStack_StackAimSG")
+    AimStack[#AimStack+1]=stSlider("StackAimSGFOV","      FOV Range [ 50-60]",1,100,"LunarStack_StackAimSG")
+    AimStack[#AimStack+1]=stSlider("StackAimSGDist","      Distance [100-Max]",1,100,"LunarStack_StackAimSG")
+
+    -- SCOPE SNIPER
+    AimStack[#AimStack+1]={Key="LunarStack_StackAimSniper",UI=TitleSwitcher,Text="   SCOPE AIMBOT (SNIPER ONLY)",
+        ExpandHandle="LunarStack_Master",ExpandIndex=0,
+        GetFunc=function() return featureState().Settings.StackAimSniper==true end,
+        SetFunc=function(c,v) return featureState().SetStackToggle("StackAimSniper",value(c,v)) end}
+    AimStack[#AimStack+1]=stSwitch("StackAimSniperIgKnock","      Ignore Knocked","LunarStack_StackAimSniper")
+    AimStack[#AimStack+1]=stSwitch("StackAimSniperIgBot","      Ignore Bots","LunarStack_StackAimSniper")
+    AimStack[#AimStack+1]=stSwitch("StackAimSniperVis","      Visibility Check","LunarStack_StackAimSniper")
+    AimStack[#AimStack+1]=stSlider("StackAimSniperBone","      Bone Target (1-4)",1,4,"LunarStack_StackAimSniper")
+    AimStack[#AimStack+1]=stSlider("StackAimSniperCond","      Condition (1-2)",1,2,"LunarStack_StackAimSniper")
+    AimStack[#AimStack+1]=stSlider("StackAimSniperSpeed","      Speed Scope [100-Max]",1,100,"LunarStack_StackAimSniper")
+    AimStack[#AimStack+1]=stSlider("StackAimSniperFOV","      FOV Range [60-70]",1,100,"LunarStack_StackAimSniper")
+    AimStack[#AimStack+1]=stSlider("StackAimSniperDist","      Distance [100-Max]",1,100,"LunarStack_StackAimSniper",5)
+    AimStack[#AimStack+1]=stSlider("StackAimSniperPred","      Movement Prediction (0-100)",0,100,"LunarStack_StackAimSniper")
+
     local page={Key="HackMenu",Text="ACTORKA_AALADA™ MENU",UIKey="Setting_Page_Privacy",Category={
         {Key="Lunar_AimStack",Text="VIP AIMBOT",Stack=AimStack},
         {Key="Lunar_ESP_V1",Text="ESP V1",Stack=V1},
@@ -5355,46 +5380,53 @@ do
         return t
     end
     local STACK_RANGES={
-        StackAimHipSpeed={100,120},StackAimHipFOV={10,100},StackAimHipDist={50,400},StackAimHipBone={1,4},
+        -- Online file ke ranges: speed/FOV 1-100, dist display 1-100 (x5),
+        -- shotgun dist raw 1-100, bone 1-4, condition 1-2.
+        StackAimHipSpeed={1,100},StackAimHipFOV={1,100},StackAimHipDist={5,500},StackAimHipBone={1,4},
         StackAimHipCond={1,2},
-        StackAimScopeSpeed={100,120},StackAimScopeFOV={10,100},StackAimScopeDist={50,400},StackAimScopeBone={1,4},
+        StackAimScopeSpeed={1,100},StackAimScopeFOV={1,100},StackAimScopeDist={5,500},StackAimScopeBone={1,4},
         StackAimScopePred={0,100},StackAimScopeRecoil={0,50},StackAimScopeCond={1,2},
-        StackAimSniperSpeed={100,120},StackAimSniperFOV={10,100},StackAimSniperDist={50,400},StackAimSniperBone={1,4},
+        StackAimSniperSpeed={1,100},StackAimSniperFOV={1,100},StackAimSniperDist={5,500},StackAimSniperBone={1,4},
         StackAimSniperCond={1,2},StackAimSniperPred={0,100},
-        StackAimSGSpeed={100,120},StackAimSGFOV={10,100},StackAimSGDist={50,400},
+        StackAimSGSpeed={1,100},StackAimSGFOV={1,100},StackAimSGDist={1,100},
         StackAimSGBone={1,4},StackAimSGCond={1,2},
+        StackAimVersion={0,99},
     }
     -- Key -> default. Modes off by default (online file jaisa), ignore-knock
     -- aur wall check on (local file ka existing default).
     local STACK_BOOLS={
-        StackAimHipfire=false,StackAimScopeAll=false,StackAimSG=false,StackAimSniper=false,
+        -- Master ON karte hi hip/scope kaam kare (purana behaviour), SG/Sniper
+        -- alag se on karne par (online file jaisa).
+        StackAimHipfire=true,StackAimScopeAll=true,StackAimSG=false,StackAimSniper=false,
         StackAimHipIgKnock=true,StackAimHipIgBot=false,StackAimHipVis=true,
         StackAimScopeIgKnock=true,StackAimScopeIgBot=false,StackAimScopeVis=true,
         StackAimSniperIgKnock=true,StackAimSniperIgBot=false,StackAimSniperVis=true,
         StackAimSGIgKnock=true,StackAimSGIgBot=false,StackAimSGVis=true}
-    settings.StackAimHipSpeed=number(settings.StackAimHipSpeed,100,120,settings.AimSpeed)
-    settings.StackAimHipFOV=number(settings.StackAimHipFOV,10,100,settings.AimFOV)
-    settings.StackAimHipDist=number(settings.StackAimHipDist,50,400,settings.AimDist)
+    -- Defaults = online StackCombat defaults.
+    settings.StackAimHipSpeed=number(settings.StackAimHipSpeed,1,100,50)
+    settings.StackAimHipFOV=number(settings.StackAimHipFOV,1,100,30)
+    settings.StackAimHipDist=number(settings.StackAimHipDist,5,500,250)
     settings.StackAimHipBone=number(settings.StackAimHipBone,1,4,1)
     settings.StackAimHipCond=number(settings.StackAimHipCond,1,2,1)
-    settings.StackAimScopeSpeed=number(settings.StackAimScopeSpeed,100,120,settings.AimSpeed)
-    settings.StackAimScopeFOV=number(settings.StackAimScopeFOV,10,100,settings.AimFOV)
-    settings.StackAimScopeDist=number(settings.StackAimScopeDist,50,400,settings.AimDist)
+    settings.StackAimScopeSpeed=number(settings.StackAimScopeSpeed,1,100,40)
+    settings.StackAimScopeFOV=number(settings.StackAimScopeFOV,1,100,20)
+    settings.StackAimScopeDist=number(settings.StackAimScopeDist,5,500,300)
     settings.StackAimScopeBone=number(settings.StackAimScopeBone,1,4,2)
     settings.StackAimScopeCond=number(settings.StackAimScopeCond,1,2,1)
-    settings.StackAimScopePred=number(settings.StackAimScopePred,0,100,settings.AimScopePred)
+    settings.StackAimScopePred=number(settings.StackAimScopePred,0,100,0)
     settings.StackAimScopeRecoil=number(settings.StackAimScopeRecoil,0,50,0)
-    settings.StackAimSniperSpeed=number(settings.StackAimSniperSpeed,100,120,settings.AimSpeed)
-    settings.StackAimSniperFOV=number(settings.StackAimSniperFOV,10,100,settings.AimFOV)
-    settings.StackAimSniperDist=number(settings.StackAimSniperDist,50,400,settings.AimDist)
+    settings.StackAimSniperSpeed=number(settings.StackAimSniperSpeed,1,100,30)
+    settings.StackAimSniperFOV=number(settings.StackAimSniperFOV,1,100,20)
+    settings.StackAimSniperDist=number(settings.StackAimSniperDist,5,500,400)
     settings.StackAimSniperBone=number(settings.StackAimSniperBone,1,4,1)
     settings.StackAimSniperCond=number(settings.StackAimSniperCond,1,2,2)
-    settings.StackAimSniperPred=number(settings.StackAimSniperPred,0,100,settings.AimScopePred)
-    settings.StackAimSGSpeed=number(settings.StackAimSGSpeed,100,120,settings.ManualAimSpeed)
-    settings.StackAimSGFOV=number(settings.StackAimSGFOV,10,100,settings.ManualAimFOV)
-    settings.StackAimSGDist=number(settings.StackAimSGDist,50,400,settings.ManualAimDist)
-    settings.StackAimSGBone=number(settings.StackAimSGBone,1,4,aimBoneCode(settings.ManualAimTarget))
-    settings.StackAimSGCond=number(settings.StackAimSGCond,1,2,2)
+    settings.StackAimSniperPred=number(settings.StackAimSniperPred,0,100,0)
+    settings.StackAimSGSpeed=number(settings.StackAimSGSpeed,1,100,80)
+    settings.StackAimSGFOV=number(settings.StackAimSGFOV,1,100,40)
+    settings.StackAimSGDist=number(settings.StackAimSGDist,1,100,30)
+    settings.StackAimSGBone=number(settings.StackAimSGBone,1,4,2)
+    settings.StackAimSGCond=number(settings.StackAimSGCond,1,2,1)
+    settings.StackAimVersion=number(settings.StackAimVersion,0,99,0)
     for key,default in pairs(STACK_BOOLS) do
         if settings[key]==nil then settings[key]=default else settings[key]=settings[key]==true end
     end
@@ -5492,6 +5524,21 @@ do
     end
     if not F.SettingsReadPath and g_vipserver_ESPLoadedSettingsPath then
         F.SettingsReadPath=g_vipserver_ESPLoadedSettingsPath:gsub("VIP_SERVER_UMG_ESP_settings%.lua$","VIP_SERVER_FEATURES_V3_settings.lua")
+    end
+    -- Purane build ki stack values (100-120 speed, 50-400 dist) ko ek baar
+    -- online defaults par reset karo. Naye users ke liye no-op.
+    if settings.StackAimVersion<2 then
+        settings.StackAimHipSpeed=50;settings.StackAimHipFOV=30;settings.StackAimHipDist=250
+        settings.StackAimHipBone=1;settings.StackAimHipCond=1
+        settings.StackAimScopeSpeed=40;settings.StackAimScopeFOV=20;settings.StackAimScopeDist=300
+        settings.StackAimScopeBone=2;settings.StackAimScopeCond=1
+        settings.StackAimScopePred=0;settings.StackAimScopeRecoil=0
+        settings.StackAimSGSpeed=80;settings.StackAimSGFOV=40;settings.StackAimSGDist=30
+        settings.StackAimSGBone=2;settings.StackAimSGCond=1
+        settings.StackAimSniperSpeed=30;settings.StackAimSniperFOV=20;settings.StackAimSniperDist=400
+        settings.StackAimSniperBone=1;settings.StackAimSniperCond=2;settings.StackAimSniperPred=0
+        settings.StackAimHipfire=true;settings.StackAimScopeAll=true
+        settings.StackAimVersion=2
     end
     if settings.Aim2Enabled then settings.AimEnabled=false end
     if _G.g_vipserver_VIPShotESP then
@@ -5656,7 +5703,7 @@ do
         if F.Wake then F.Wake() end
         return true
     end
-    F.SetStackValue=function(key,value)
+    F.SetStackValue=function(key,value,silent)
         local range=STACK_RANGES[key]
         if not range then return false end
         local v=number(value,range[1],range[2],settings[key])
@@ -5664,8 +5711,11 @@ do
         settings[key]=v
         F.AimSource="stack";settings.StackAimActive=true
         applyStackAim()
-        F.MarkDirty(true)
-        if F.Wake then F.Wake() end
+        -- silent=true: multi-key update me sirf ek baar save hota hai.
+        if not silent then
+            F.MarkDirty(true)
+            if F.Wake then F.Wake() end
+        end
         return true
     end
     F.SetAimSpeed=function(value)
@@ -6362,47 +6412,30 @@ _G.AimTouch = function()
             _G.XthrlenState.IsAutoFiring = false
         end
 
-        -- V9.4/V9.5: idle aim permission. Sniper = ADS with a sniper rifle,
-        -- shotgun = any shotgun (hipfire preferred). Both run without firing.
-        local idleSettings=_G.LunarFeatures.Settings
-        local stackSniperReady=idleSettings.StackAimSniper==true and isSniper and isADS
-        local stackSGReady=idleSettings.StackAimSG==true and isShotgun
-        local sniperIdle=(idleSettings.AimSniperScope==true or stackSniperReady) and isSniper and isADS
-        local shotgunIdle=(idleSettings.AimShotgun==true or stackSGReady) and isShotgun
-        -- Manual "Always" trigger: hip/scope aim bina firing ke bhi chale.
-        local dataCfg=_G.XthrlenState.CustomTextData
-        local hipAlways=(_G.XthrlenConfig.AimTouchHipfire~=false) and ((tonumber(dataCfg.AimTouchHipCond) or 1)==2)
-        local scopeAlways=(_G.XthrlenConfig.AimTouchScopeAll==true) and ((tonumber(dataCfg.AimTouchScopeCond) or 1)==2)
-        local manualAlways=hipAlways or scopeAlways
+        -- Online file jaisa: koi global firing gate nahi. Har mode ka
+        -- Condition (1 = fire only, 2 = always) khud gate karta hai.
         diag.Stage="idleGate"
-        if (not isFiring) and (not sniperIdle) and (not shotgunIdle) and (not manualAlways) and firingKnown then return end
-
-        -- V9.6: idle modes glide instead of snapping. Reset the smoothing state
-        -- as soon as both idle modes are off so firing aim stays untouched.
-        local smoothIdle = sniperIdle or shotgunIdle or manualAlways
-        if not smoothIdle then
-            _G.LunarAimStickyTarget=nil;_G.LunarAimFilter=nil;_G.LunarAimTargetCache=nil
-            _G.XthrlenState.aimVelP=nil;_G.XthrlenState.aimVelY=nil
-        end
+        _G.LunarAimStickyTarget=nil;_G.LunarAimFilter=nil;_G.LunarAimTargetCache=nil
+        _G.XthrlenState.aimVelP=nil;_G.XthrlenState.aimVelY=nil
+        local smoothIdle=false
 
         -- Lightweight state for debugging: _G.LunarAimDiag in the Lua console.
         diag.Player=valid(player); diag.PC=valid(pc); diag.WeaponValid=valid(weapon)
         diag.Shotgun=isShotgun; diag.Sniper=isSniper; diag.ADS=isADS==true; diag.Firing=isFiring==true
         diag.FiringKnown=firingKnown; diag.ADSKnown=adsKnown
-        diag.SniperIdle=sniperIdle==true; diag.ShotgunIdle=shotgunIdle==true
         diag.Kick=aimSettings.KickControl==true; diag.KickAmount=tonumber(aimSettings.KickAmount)
         pcall(function()
             if valid(weapon) and type(weapon.GetWeaponName)=="function" then diag.Weapon=weapon:GetWeaponName() end
         end)
 
-        if isShotgun and currentAmmo <= 0 and not shotgunIdle then return end
+        if isShotgun and currentAmmo <= 0 then return end
 
         local cond = 2
         local prioMode = 1
         local boneIdx = 1
-        local speedVal = 100
+        local speedVal = 50
         local fovVal = 30
-        local maxDistMeters = 100
+        local maxDistMeters = 50
         local useVisCheck = false
         local igKnock = false
         local igBot = false
@@ -6429,8 +6462,7 @@ _G.AimTouch = function()
         elseif isShotgun and _G.XthrlenConfig.AimTouchSG then
             cond = _G.XthrlenState.CustomTextData.AimTouchSGCond or 1
             if _G.XthrlenConfig.AimTouchSGAutoFire then cond = 2 end
-            if shotgunIdle and not (stackSGReady and idleSettings.AimShotgun~=true and cond==1) then cond = 2 end
-            if cond == 1 and not isFiring then return end
+            if cond == 1 and not isFiring and firingKnown then return end
             prioMode = _G.XthrlenState.CustomTextData.AimTouchSGPrio or 1
             boneIdx = _G.XthrlenState.CustomTextData.AimTouchSGBone or 2
             speedVal = _G.XthrlenState.CustomTextData.AimTouchSGSpeed or 80
@@ -6443,8 +6475,7 @@ _G.AimTouch = function()
         elseif isADS then
             if isSniper and _G.XthrlenConfig.AimTouchScopeSniper then
                 cond = _G.XthrlenState.CustomTextData.AimTouchSniperCond or 2
-                if sniperIdle and not (stackSniperReady and idleSettings.AimSniperScope~=true and cond==1) then cond = 2 end
-                if cond == 1 and not isFiring then return end
+                if cond == 1 and not isFiring and firingKnown then return end
                 prioMode = _G.XthrlenState.CustomTextData.AimTouchSniperPrio or 1
                 boneIdx = _G.XthrlenState.CustomTextData.AimTouchSniperBone or 1
                 speedVal = _G.XthrlenState.CustomTextData.AimTouchSniperSpeed or 30
@@ -6456,7 +6487,7 @@ _G.AimTouch = function()
                 predVal = _G.XthrlenState.CustomTextData.AimTouchSniperPred or 0
             elseif _G.XthrlenConfig.AimTouchScopeAll then
                 cond = _G.XthrlenState.CustomTextData.AimTouchScopeCond or 1
-                if cond == 1 and not isFiring then return end
+                if cond == 1 and not isFiring and firingKnown then return end
                 prioMode = _G.XthrlenState.CustomTextData.AimTouchScopePrio or 1
                 boneIdx = _G.XthrlenState.CustomTextData.AimTouchScopeBone or 1
                 speedVal = _G.XthrlenState.CustomTextData.AimTouchScopeSpeed or 100
@@ -6473,7 +6504,7 @@ _G.AimTouch = function()
             -- CUSTOM AIMBOT: hip section off ho to hipfire aim band.
             if _G.XthrlenConfig.AimTouchHipfire==false then return end
             cond = _G.XthrlenState.CustomTextData.AimTouchHipCond or 1
-            if cond == 1 and not isFiring then return end 
+            if cond == 1 and not isFiring and firingKnown then return end 
             prioMode = _G.XthrlenState.CustomTextData.AimTouchHipPrio or 1
             boneIdx = _G.XthrlenState.CustomTextData.AimTouchHipBone or 1
             speedVal = _G.XthrlenState.CustomTextData.AimTouchHipSpeed or 100
@@ -6617,8 +6648,6 @@ _G.AimTouch = function()
         -- 4=pelvis, 5=left calf (leg). Menu 1-3 leg ko 5 bhejta hai.
         boneIdx=tonumber(boneIdx) or 1
         if boneIdx<1 or boneIdx>5 then boneIdx=1 end
-        -- Legacy "Sniper Scope Aim" head lock sirf tab jab stack sniper off ho.
-        if sniperIdle and idleSettings.AimSniperScope==true and idleSettings.StackAimSniper~=true then boneIdx=1 end
         local BONE_NAMES={[1]="head",[2]="spine_03",[3]="spine_01",[4]="pelvis",[5]="calf_l"}
         local selBoneName=BONE_NAMES[boneIdx] or "head"
 
@@ -6797,11 +6826,6 @@ _G.AimTouch = function()
             end
         end
 
-        if isADS and isFiring then
-            local dist = distanceTo(player,bestTarget) / 100.0
-            finalBonePos.Z = finalBonePos.Z - (dist * 1.1)
-        end
-
         local rot = nil
         pcall(function() rot=KismetMathLibrary.FindLookAtRotation(camLoc,finalBonePos) end)
         if not rot then
@@ -6844,69 +6868,16 @@ _G.AimTouch = function()
         dPitch=(dPitch+180)%360-180
         dYaw=(dYaw+180)%360-180
 
-        -- Displayed settings remain 100..120. The requested maximum applies
-        -- at most half the previous full correction; low settings are gentler.
-        local now=_G.LunarFeatures.Now()
-        local previous=_G.LunarFeatures.AimLastClock
-        -- V9.6: a stale gap (target lost for a while) must not turn into one
-        -- huge correction, so any long pause restarts at the normal tick time.
-        local dt=0.012
-        if previous then
-            local gap=now-previous
-            if gap>=0.0005 and gap<=0.05 then dt=math.max(0.004,math.min(0.032,gap)) end
-        end
-        _G.LunarFeatures.AimLastClock=now
-        local normalized=(_G.LunarFeatures.Clamp(speedVal,100,120,100)-100)/20.0
-        local strength=0.02+0.48*normalized*normalized
-        local maxTurnRate=10.0+35.0*normalized
-        local alphaCap=0.5
-        if smoothIdle then
-            -- V9.6: fast but continuous. Moderate alpha + a turn-rate cap gives
-            -- a glide instead of a 15-degree jump every tick.
-            strength=0.46+0.18*normalized
-            maxTurnRate=850.0+220.0*normalized
-            alphaCap=0.62
-        end
-        local alpha=math.min(alphaCap,1.0-(1.0-strength)^(dt/0.011))
-
-        -- Camera-relative ADS error already accounts for view/controller offset.
-        -- Repeatedly accumulating target error causes windup and unwanted swipes.
+        -- Online StackCombat speed curve: speed>=100 = instant,
+        -- warna (speed/100)*0.3 (1-100 slider wahi feel deta hai).
         _G.XthrlenState.offPitch=0;_G.XthrlenState.offYaw=0
-        local apply={Pitch=currentRot.Pitch+dPitch,Yaw=currentRot.Yaw+dYaw,Roll=0}
-
-        local pitchDelta=(apply.Pitch-currentRot.Pitch+180)%360-180
-        local yawDelta=(apply.Yaw-currentRot.Yaw+180)%360-180
-        local pitchStep,yawStep=pitchDelta*alpha,yawDelta*alpha
-        local stepLength=math.sqrt(pitchStep*pitchStep+yawStep*yawStep)
-        local stepLimit=maxTurnRate*dt
-        if stepLength>stepLimit then
-            local scale=stepLimit/stepLength
-            pitchStep=pitchStep*scale;yawStep=yawStep*scale
+        local smoothFactor=0.0
+        if speedVal>=100 then smoothFactor=1.0
+        else
+            smoothFactor=(speedVal/100.0)*0.3
+            if smoothFactor<0.01 then smoothFactor=0.01 end
         end
-        if smoothIdle then
-            -- V9.6: acceleration limit so the lock ramps in and eases out
-            -- instead of starting/stopping instantly (that felt like lag).
-            local state=_G.XthrlenState
-            local lastP=state.aimVelP or 0
-            local lastY=state.aimVelY or 0
-            local dvP,dvY=pitchStep-lastP,yawStep-lastY
-            local dvLength=math.sqrt(dvP*dvP+dvY*dvY)
-            local dvLimit=26000.0*dt*dt
-            -- Deceleration may be 4x faster. Without that the camera coasts past
-            -- the head at high aim speed, which reads as a bounce.
-            if math.sqrt(pitchStep*pitchStep+yawStep*yawStep)<math.sqrt(lastP*lastP+lastY*lastY) then
-                dvLimit=dvLimit*4.0
-            end
-            if dvLimit>0 and dvLength>dvLimit then
-                local k=dvLimit/dvLength
-                pitchStep=lastP+dvP*k;yawStep=lastY+dvY*k
-            end
-            if math.sqrt(pitchStep*pitchStep+yawStep*yawStep)<0.015 then
-                pitchStep=0;yawStep=0
-            end
-            state.aimVelP,state.aimVelY=pitchStep,yawStep
-        end
-        local out={Pitch=currentRot.Pitch+pitchStep,Yaw=currentRot.Yaw+yawStep,Roll=0}
+        local out={Pitch=currentRot.Pitch+dPitch*smoothFactor,Yaw=currentRot.Yaw+dYaw*smoothFactor,Roll=0}
 
         -- CUSTOM AIMBOT: Scope Recoil Kick ADS slider (0-50). Firing ke waqt
         -- camera ko thoda neeche kheenchta hai, jisse vertical kick kam lagta hai.
