@@ -1776,7 +1776,7 @@ end
 -- Feature rows, option values and authentication stay owned by this script.
 local g_vipserver_EnsureHackMenu
 do
-    local VERSION = "LunarSettings.V9.16.StackOnlyAim"
+    local VERSION = "LunarSettings.V9.18.NoKickToggle"
     local function runtime()
         local state = _G.LunarNativeSettingsRuntime
         if type(state) ~= "table" then state = {}; _G.LunarNativeSettingsRuntime = state end
@@ -2029,6 +2029,7 @@ do
         AimStack[#AimStack+1]=stackSlider("StackAimHipDist","      Hip Distance (m)",50,400,"LunarStack_StackAimHipfire")
     end
     AimStack[#AimStack+1]=stackChoice("StackAimHipBone","      Hip Aim Bone","LunarStack_StackAimHipfire",BONES,{1,2,3,4})
+    AimStack[#AimStack+1]=stackChoice("StackAimHipCond","      Hip Trigger","LunarStack_StackAimHipfire",{"Fire only","Always"},{1,2})
     AimStack[#AimStack+1]=stackSwitch("StackAimHipIgBot","      Hip Ignore Bots","LunarStack_StackAimHipfire")
     AimStack[#AimStack+1]=stackSwitch("StackAimHipIgKnock","      Hip Ignore Knocked","LunarStack_StackAimHipfire")
     AimStack[#AimStack+1]=stackSwitch("StackAimHipVis","      Hip Wall Check","LunarStack_StackAimHipfire")
@@ -2042,6 +2043,7 @@ do
         AimStack[#AimStack+1]=stackSlider("StackAimScopeRecoil","      Recoil Kick ADS",0,50,"LunarStack_StackAimScopeAll")
     end
     AimStack[#AimStack+1]=stackChoice("StackAimScopeBone","      Scope Aim Bone","LunarStack_StackAimScopeAll",BONES,{1,2,3,4})
+    AimStack[#AimStack+1]=stackChoice("StackAimScopeCond","      Scope Trigger","LunarStack_StackAimScopeAll",{"Fire only","Always"},{1,2})
     AimStack[#AimStack+1]=stackSwitch("StackAimScopeIgBot","      Scope Ignore Bots","LunarStack_StackAimScopeAll")
     AimStack[#AimStack+1]=stackSwitch("StackAimScopeIgKnock","      Scope Ignore Knocked","LunarStack_StackAimScopeAll")
     AimStack[#AimStack+1]=stackSwitch("StackAimScopeVis","      Scope Wall Check","LunarStack_StackAimScopeAll")
@@ -2070,15 +2072,6 @@ do
     AimStack[#AimStack+1]=stackSwitch("StackAimSniperIgBot","      Sniper Ignore Bots","LunarStack_StackAimSniper")
     AimStack[#AimStack+1]=stackSwitch("StackAimSniperIgKnock","      Sniper Ignore Knocked","LunarStack_StackAimSniper")
     AimStack[#AimStack+1]=stackSwitch("StackAimSniperVis","      Sniper Wall Check","LunarStack_StackAimSniper")
-    -- Kick control purane tab se yahan shift kiya (feature preserved).
-    AimStack[#AimStack+1]={Key="LunarKick",UI=AliasMap.Switcher,Text="✦ Kick Control  (recoil remove)",
-        ExpandIndex=0,EventType=F.AimSettingsEventType,EventID=F.AimSettingsEventID,
-        GetFunc=function() return featureState().Settings.KickControl end,
-        SetFunc=function(c,v) featureState().SetKickControl(value(c,v));return true end}
-    if sliderReady then
-        AimStack[#AimStack+1]=rangeItem("LunarKickAmt","Kick Amount (0=off, 100=max)",0,100,"LunarKick",
-            function() return featureState().Settings.KickAmount end,"SetKickAmount")
-    end
     local page={Key="HackMenu",Text="ACTORKA_AALADA™ MENU",UIKey="Setting_Page_Privacy",Category={
         {Key="Lunar_AimStack",Text="VIP AIMBOT",Stack=AimStack},
         {Key="Lunar_ESP_V1",Text="ESP V1",Stack=V1},
@@ -5335,7 +5328,8 @@ do
     settings.AimDist=number(settings.AimDist,50,400,120)
     -- Scope/Sniper aim prediction (0 = off). Leads moving targets.
     settings.AimScopePred=number(settings.AimScopePred,0,100,0)
-    settings.KickControl=settings.KickControl==true
+    -- Kick Control menu se hata diya (scope me Recoil Kick ADS maujood hai).
+    settings.KickControl=false
     settings.KickAmount=number(settings.KickAmount,0,100,100)
     settings.AimVisCheck=settings.AimVisCheck~=false
     settings.AimIgKnock=settings.AimIgKnock~=false
@@ -5362,8 +5356,9 @@ do
     end
     local STACK_RANGES={
         StackAimHipSpeed={100,120},StackAimHipFOV={10,100},StackAimHipDist={50,400},StackAimHipBone={1,4},
+        StackAimHipCond={1,2},
         StackAimScopeSpeed={100,120},StackAimScopeFOV={10,100},StackAimScopeDist={50,400},StackAimScopeBone={1,4},
-        StackAimScopePred={0,100},StackAimScopeRecoil={0,50},
+        StackAimScopePred={0,100},StackAimScopeRecoil={0,50},StackAimScopeCond={1,2},
         StackAimSniperSpeed={100,120},StackAimSniperFOV={10,100},StackAimSniperDist={50,400},StackAimSniperBone={1,4},
         StackAimSniperCond={1,2},StackAimSniperPred={0,100},
         StackAimSGSpeed={100,120},StackAimSGFOV={10,100},StackAimSGDist={50,400},
@@ -5381,10 +5376,12 @@ do
     settings.StackAimHipFOV=number(settings.StackAimHipFOV,10,100,settings.AimFOV)
     settings.StackAimHipDist=number(settings.StackAimHipDist,50,400,settings.AimDist)
     settings.StackAimHipBone=number(settings.StackAimHipBone,1,4,1)
+    settings.StackAimHipCond=number(settings.StackAimHipCond,1,2,1)
     settings.StackAimScopeSpeed=number(settings.StackAimScopeSpeed,100,120,settings.AimSpeed)
     settings.StackAimScopeFOV=number(settings.StackAimScopeFOV,10,100,settings.AimFOV)
     settings.StackAimScopeDist=number(settings.StackAimScopeDist,50,400,settings.AimDist)
     settings.StackAimScopeBone=number(settings.StackAimScopeBone,1,4,2)
+    settings.StackAimScopeCond=number(settings.StackAimScopeCond,1,2,1)
     settings.StackAimScopePred=number(settings.StackAimScopePred,0,100,settings.AimScopePred)
     settings.StackAimScopeRecoil=number(settings.StackAimScopeRecoil,0,50,0)
     settings.StackAimSniperSpeed=number(settings.StackAimSniperSpeed,100,120,settings.AimSpeed)
@@ -5452,7 +5449,7 @@ do
                     end
                     -- Purane tab ke idle toggles ab menu me nahi; saved true
                     -- values ignore karo warna stack toggles ke bina bhi aim chalu rahega.
-                    for _,key in ipairs({"WallSafeMode","KickControl"}) do
+                    for _,key in ipairs({"WallSafeMode"}) do
                         local val=payload:match("%f[%w_]"..key.."%s*=%s*(%a+)")
                         if val=="true" or val=="false" then settings[key]=val=="true" end
                     end
@@ -5514,7 +5511,7 @@ do
         if not F.Dirty or not io or not io.open then return end
         local lines={"return {", "  IpadEnabled = "..tostring(_G.MWConfig.IpadView==true)..","}
         for _,key in ipairs({"AimEnabled","WallEnabled","Aim2Enabled","MortarEnabled","IpadFOV","AimSpeed","AimTarget","WallVisible","WallOccluded","AimFOV","AimDist","EspRange","EspMaxTargets","KickAmount","AimScopePred","ManualAimSpeed","ManualAimFOV","ManualAimDist","ManualAimTarget"}) do lines[#lines+1]="  "..key.." = "..tostring(settings[key]).."," end
-        for _,key in ipairs({"AimVisCheck","AimIgKnock","AimIgBot","AimSniperScope","AimShotgun","WallSafeMode","KickControl","ManualAimIgBot","ManualAimIgKnock","ManualAimVisCheck"}) do lines[#lines+1]="  "..key.." = "..tostring(settings[key]==true).."," end
+        for _,key in ipairs({"AimVisCheck","AimIgKnock","AimIgBot","AimSniperScope","AimShotgun","WallSafeMode","ManualAimIgBot","ManualAimIgKnock","ManualAimVisCheck"}) do lines[#lines+1]="  "..key.." = "..tostring(settings[key]==true).."," end
         for key in pairs(STACK_RANGES) do lines[#lines+1]="  "..key.." = "..tostring(settings[key]).."," end
         for key in pairs(STACK_BOOLS) do lines[#lines+1]="  "..key.." = "..tostring(settings[key]==true).."," end
         for _,key in ipairs({"Name","Line","Health","Distance","EnemyCounter"}) do lines[#lines+1]="  V1_"..key.." = "..tostring(_G.g_Botmater_ESPOptions[key]==true).."," end
@@ -5642,6 +5639,8 @@ do
             data.AimTouchScopeRecoil=settings.StackAimScopeRecoil
             data.AimTouchSniperCond=settings.StackAimSniperCond
             data.AimTouchSGCond=settings.StackAimSGCond
+            data.AimTouchHipCond=settings.StackAimHipCond
+            data.AimTouchScopeCond=settings.StackAimScopeCond
         end
         F.AimLastClock=nil;F.AimDue=0
     end
@@ -6370,12 +6369,17 @@ _G.AimTouch = function()
         local stackSGReady=idleSettings.StackAimSG==true and isShotgun
         local sniperIdle=(idleSettings.AimSniperScope==true or stackSniperReady) and isSniper and isADS
         local shotgunIdle=(idleSettings.AimShotgun==true or stackSGReady) and isShotgun
+        -- Manual "Always" trigger: hip/scope aim bina firing ke bhi chale.
+        local dataCfg=_G.XthrlenState.CustomTextData
+        local hipAlways=(_G.XthrlenConfig.AimTouchHipfire~=false) and ((tonumber(dataCfg.AimTouchHipCond) or 1)==2)
+        local scopeAlways=(_G.XthrlenConfig.AimTouchScopeAll==true) and ((tonumber(dataCfg.AimTouchScopeCond) or 1)==2)
+        local manualAlways=hipAlways or scopeAlways
         diag.Stage="idleGate"
-        if (not isFiring) and (not sniperIdle) and (not shotgunIdle) and firingKnown then return end
+        if (not isFiring) and (not sniperIdle) and (not shotgunIdle) and (not manualAlways) and firingKnown then return end
 
         -- V9.6: idle modes glide instead of snapping. Reset the smoothing state
         -- as soon as both idle modes are off so firing aim stays untouched.
-        local smoothIdle = sniperIdle or shotgunIdle
+        local smoothIdle = sniperIdle or shotgunIdle or manualAlways
         if not smoothIdle then
             _G.LunarAimStickyTarget=nil;_G.LunarAimFilter=nil;_G.LunarAimTargetCache=nil
             _G.XthrlenState.aimVelP=nil;_G.XthrlenState.aimVelY=nil
@@ -8987,6 +8991,7 @@ do
                 F.AimLastTick=now
                 local idleAim=F.Settings.AimSniperScope==true or F.Settings.AimShotgun==true
                     or F.Settings.StackAimSniper==true or F.Settings.StackAimSG==true
+                    or F.Settings.StackAimHipCond==2 or F.Settings.StackAimScopeCond==2
                 -- V9.6: 100 Hz while idle gives small, even steps (smooth glide).
                 F.AimDue=now+((pawn and pawn.bIsWeaponFiring) and 0.011 or (idleAim and 0.010 or 0.05))
                 -- Keep AimLastClock in idle mode so dt is real; a long pause is
