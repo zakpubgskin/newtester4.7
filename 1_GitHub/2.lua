@@ -1776,7 +1776,7 @@ end
 -- Feature rows, option values and authentication stay owned by this script.
 local g_vipserver_EnsureHackMenu
 do
-    local VERSION = "LunarSettings.V9.21.StackDefaults"
+    local VERSION = "LunarSettings.V9.22.CleanStack"
     local function runtime()
         local state = _G.LunarNativeSettingsRuntime
         if type(state) ~= "table" then state = {}; _G.LunarNativeSettingsRuntime = state end
@@ -1981,10 +1981,6 @@ do
         Other[#Other+1]=rangeItem("LunarEspTargets","ESP Max Targets",5,64,"LunarEspMaster",
             function() return featureState().Settings.EspMaxTargets end,"SetEspMaxTargets")
     end
-    -- === MORTAR AIM ===
-    Other[#Other+1]={Key="LunarMortarAim",UI=AliasMap.Switcher,Text="✦ Mortar Aim  (lock)",
-        GetFunc=function() return featureState().Settings.MortarEnabled end,
-        SetFunc=function(c,v) featureState().SetMortar(value(c,v));return true end}
     -- Wall Hack color options (children of Wall Hack master)
     local names={"Pink","White","Cyan","Green","Yellow","Saffron","Red"}
     for i,entry in ipairs({{"WallVisible","Wall Visible Color"},{"WallOccluded","Wall Behind-Wall Color"}}) do
@@ -5347,7 +5343,6 @@ do
     settings.WallVisible=number(settings.WallVisible,1,7,1)
     settings.WallOccluded=number(settings.WallOccluded,1,7,2)
     settings.Aim2Enabled=settings.Aim2Enabled==true
-    settings.MortarEnabled=settings.MortarEnabled==true
     -- V9.3 additions: fine-grained Aimbot V1 and ESP controls.
     settings.AimFOV=number(settings.AimFOV,10,100,30)
     settings.AimDist=number(settings.AimDist,50,400,120)
@@ -5449,7 +5444,7 @@ do
                 pcall(function() file:close() end)
                 if readOK and type(payload)=="string" then
                     F.SettingsReadPath=path
-                    for _,key in ipairs({"AimEnabled","WallEnabled","IpadEnabled","Aim2Enabled","MortarEnabled"}) do
+                    for _,key in ipairs({"AimEnabled","WallEnabled","IpadEnabled","Aim2Enabled"}) do
                         local val=payload:match("%f[%w_]"..key.."%s*=%s*(%a+)")
                         if val=="true" or val=="false" then
                             if key=="IpadEnabled" then _G.MWConfig.IpadView=val=="true" else settings[key]=val=="true" end
@@ -5557,7 +5552,7 @@ do
     F.Save=function(force)
         if not F.Dirty or not io or not io.open then return end
         local lines={"return {", "  IpadEnabled = "..tostring(_G.MWConfig.IpadView==true)..","}
-        for _,key in ipairs({"AimEnabled","WallEnabled","Aim2Enabled","MortarEnabled","IpadFOV","AimSpeed","AimTarget","WallVisible","WallOccluded","AimFOV","AimDist","EspRange","EspMaxTargets","KickAmount","AimScopePred","ManualAimSpeed","ManualAimFOV","ManualAimDist","ManualAimTarget"}) do lines[#lines+1]="  "..key.." = "..tostring(settings[key]).."," end
+        for _,key in ipairs({"AimEnabled","WallEnabled","Aim2Enabled","IpadFOV","AimSpeed","AimTarget","WallVisible","WallOccluded","AimFOV","AimDist","EspRange","EspMaxTargets","KickAmount","AimScopePred","ManualAimSpeed","ManualAimFOV","ManualAimDist","ManualAimTarget"}) do lines[#lines+1]="  "..key.." = "..tostring(settings[key]).."," end
         for _,key in ipairs({"AimVisCheck","AimIgKnock","AimIgBot","AimSniperScope","AimShotgun","WallSafeMode","ManualAimIgBot","ManualAimIgKnock","ManualAimVisCheck"}) do lines[#lines+1]="  "..key.." = "..tostring(settings[key]==true).."," end
         for key in pairs(STACK_RANGES) do lines[#lines+1]="  "..key.." = "..tostring(settings[key]).."," end
         for key in pairs(STACK_BOOLS) do lines[#lines+1]="  "..key.." = "..tostring(settings[key]==true).."," end
@@ -5914,13 +5909,6 @@ do
         local on=enabled==true or enabled==1
         F.SetAimMode(on and 2 or (settings.AimEnabled and 1 or 0))
     end
-    F.SetMortar=function(enabled)
-        settings.MortarEnabled=enabled==true or enabled==1
-        if not settings.MortarEnabled and F.Mortar then F.Mortar.Stop() end
-        if F.Mortar then F.Mortar.Due=0 end
-        F.MarkDirty(true)
-        if F.Wake then F.Wake() end
-    end
 
     F.RefreshWallSettings=function()
         if EventSystem and type(EventSystem.postEvent)=="function" then
@@ -6059,7 +6047,6 @@ do
         if F.V1 then F.V1.Reset() end
         if F.Wall then F.Wall.Stop() end
         if F.Aim2 then F.Aim2.Stop() end
-        if F.Mortar then F.Mortar.Stop() end
         if _G.LunarKick then pcall(_G.LunarKick.Stop) end
     end
 end
@@ -6090,7 +6077,6 @@ _G.XthrlenConfig.AimTouchSniperIgBot   = _G.LunarFeatures.Settings.AimIgBot
 _G.XthrlenConfig.AimTouchSG            = _G.LunarFeatures.Settings.AimShotgun
 _G.XthrlenConfig.AimTouchSGAutoFire    = false
 _G.XthrlenConfig.AimTouchScopeSniper   = _G.LunarFeatures.Settings.AimSniperScope
-_G.XthrlenConfig.AimTouchMortar        = false
 _G.XthrlenConfig.EspFovCircle          = false
 
 _G.XthrlenState.CustomTextData.AimTouchHipPrio    = 1
@@ -6332,7 +6318,6 @@ _G.AimTouch = function()
             if not valid(weapon) and type(player.GetCurrentWeapon)=="function" then weapon=player:GetCurrentWeapon() end
         end)
         
-        if _G.LunarFeatures.Settings.MortarEnabled and weapon and weapon.MortarState==2 then return end
 
         -- Some builds do not expose firing/ADS on the character at all; the
         -- weapon component owns those flags there. Merge them in so the
@@ -6365,7 +6350,6 @@ _G.AimTouch = function()
 
         local isShotgun = false
         local isSniper = false
-        local isMortar = false
         local currentAmmo = 1
         
         if valid(weapon) then
@@ -6384,9 +6368,6 @@ _G.AimTouch = function()
             end
             if wName:find("Kar98") or wName:find("M24") or wName:find("AWM") or wName:find("Mosin") or wName:find("Win94") or wName:find("AMR") or wName:find("SKS") or wName:find("SLR") or wName:find("Mini") or wName:find("Mk14") or wName:find("QBU") or wName:find("Mk12") or wName:find("VSS") then
                 isSniper = true
-            end
-            if wLower:find("mortar") or wLower:find("cối") then
-                isMortar = true
             end
             
             pcall(function()
@@ -6441,25 +6422,7 @@ _G.AimTouch = function()
         local igBot = false
         local predVal = 0 
 
-        if isMortar and _G.XthrlenConfig.AimTouchMortar then
-            local isPlaced = false
-            pcall(function()
-                if weapon and weapon.MortarState == 2 then isPlaced = true end
-            end)
-            if not isPlaced then return end
-
-            cond = 2 
-            prioMode = 1  
-            boneIdx = 4 
-            speedVal = 100 
-            fovVal = _G.XthrlenState.CustomTextData.AimTouchMortarFOV or 360 
-            maxDistMeters = 2000 
-            useVisCheck = false 
-            igKnock = false
-            igBot = false
-            predVal = _G.XthrlenState.CustomTextData.AimTouchMortarPred or 0 
-            
-        elseif isShotgun and _G.XthrlenConfig.AimTouchSG then
+        if isShotgun and _G.XthrlenConfig.AimTouchSG then
             cond = _G.XthrlenState.CustomTextData.AimTouchSGCond or 1
             if _G.XthrlenConfig.AimTouchSGAutoFire then cond = 2 end
             if cond == 1 and not isFiring and firingKnown then return end
@@ -6797,7 +6760,7 @@ _G.AimTouch = function()
             end
         end)
 
-        if not isMortar and predVal > 0 then
+        if predVal > 0 then
             pcall(function()
                 if tVelocity and (tVelocity.X ~= 0 or tVelocity.Y ~= 0) then
                     local distToEnemy = distanceTo(player,bestTarget) / 100.0
@@ -8597,13 +8560,6 @@ do
         end
         return valid(w) and w or nil
     end
-    local function kind(w)
-        local name=call(w,"GetWeaponName")
-        if type(name)~="string" or not name:find("%S") then return "unknown" end
-        name=name:lower()
-        if name:find("mortar",1,true) or name:find("cối",1,true) or name:find("cỐi",1,true) then return "mortar" end
-        return "other"
-    end
     local function context()
         local pc=g_vipserver_ESPGetController()
         local player=g_vipserver_ESPGetLocalCharacter()
@@ -8700,7 +8656,7 @@ do
         now=finite(now) and now or F.Now()
         if not F.Settings.Aim2Enabled then if A.Player or next(A.Records) then A.Stop() end;return false end
         local world,pc,player,w=context()
-        if not world or not w or kind(w)=="mortar" then A.Stop();A.Due=now+0.5;return false end
+        if not world or not w then A.Stop();A.Due=now+0.5;return false end
         local entity=get(w,"ShootWeaponEntityComp")
         if A.World~=world or A.PC~=pc or A.Player~=player or A.Weapon~=w or A.Entity~=entity then
             A.Stop();A.World=world;A.PC=pc;A.Player=player;A.Weapon=w;A.Entity=entity
@@ -8751,122 +8707,6 @@ do
         if not F.Settings.Aim2Enabled or world~=w2 or pc~=pc2 or player~=p2 or w~=wCurrent or get(player,"bIsWeaponAiming")~=true or dead(best) then A.Stop();return false end
         return rotation(pc,final,"CircleAim")
     end
-    local M={Target=nil,Candidates={},ScanDue=0,Due=0,LastTime=nil,Status="inactive",ActivePlaced=false}
-    F.Mortar=M
-    function M.Stop()
-        M.Target=nil;M.Candidates={};M.ScanDue=0;M.Due=0;M.LastTime=nil;M.World=nil;M.PC=nil;M.Player=nil;M.Weapon=nil;M.ActivePlaced=false;M.Status="inactive"
-    end
-    local function distance(player,target)
-        local d=call(player,"GetDistanceTo",target)
-        if finite(d) and d>=0 then return d end
-        local a,b=pos(call(player,"K2_GetActorLocation")),pos(call(target,"K2_GetActorLocation"))
-        if a and b then local dx,dy,dz=a.X-b.X,a.Y-b.Y,a.Z-b.Z;d=math.sqrt(dx*dx+dy*dy+dz*dz);if finite(d) then return d end end
-    end
-    local function enemy(player,target)
-        if target==player or dead(target) then return false end
-        local mine,theirs=team(player),team(target)
-        if mine~=nil and theirs~=nil and tostring(mine)==tostring(theirs) then return false end
-        local d=distance(player,target)
-        return finite(d) and d<=200000
-    end
-    local function trajectory(launch,V,G,target)
-        if not pos(launch) or not pos(target) or not finite(V) or V<=0 or not finite(G) or G<=0 then return false,45,0,0 end
-        local dx=math.max(500,math.sqrt((target.X-launch.X)^2+(target.Y-launch.Y)^2)-80)
-        local dy=target.Z-launch.Z
-        local minVSq=G*(dy+math.sqrt(dx*dx+dy*dy))
-        if not finite(dx) or not finite(minVSq) then return false,45,0,0 end
-        if V*V<minVSq then V=math.sqrt(math.max(0,minVSq))+100 end
-        local v2=V*V
-        local root=v2*v2-G*(G*dx*dx+2*dy*v2)
-        if not finite(root) or root<0 then return false,45,0,dx end
-        local rad=math.atan((v2+math.sqrt(root))/(G*dx))
-        local deg,tof=math.deg(rad),dx/(V*math.cos(rad))
-        if finite(deg) and finite(tof) and tof>0 and deg>=35 and deg<=89.5 then return true,deg,tof,dx end
-        return false,45,0,dx
-    end
-    local function solve(launch,target)
-        local okN,aN,tN,dN=trajectory(launch,9070,2744,target)
-        local okF,aF,tF,dF=trajectory(launch,12520,3920,target)
-        local okU,aU,tU,dU=trajectory(launch,16800,4410,target)
-        if okN and dN<=25000 then return true,aN,tN,dN end
-        if okF and dF<=40000 then return true,aF,tF,dF end
-        if okU then return true,aU,tU,dU end
-        if okN then return true,aN,tN,dN end
-        return false,45,0,dN
-    end
-    M.SolveTrajectory=solve
-    local function predict(target,base,launch)
-        local velocity=call(target,"GetVelocity")
-        if not velocity or not finite(velocity.X) or not finite(velocity.Y) or math.abs(velocity.X)+math.abs(velocity.Y)<0.01 then return base end
-        local predicted={X=base.X,Y=base.Y,Z=base.Z}
-        local fallback
-        for _=1,2 do
-            local ok,a,tof,d=solve(launch,predicted)
-            if not ok then break end
-            fallback={ok,a,tof,d}
-            if tof<=0 or tof>15 then break end
-            predicted.X=base.X+velocity.X*tof;predicted.Y=base.Y+velocity.Y*tof
-            if not pos(predicted) then return base end
-        end
-        return predicted,fallback
-    end
-    function M.NextInterval(now)
-        if not F.Settings.MortarEnabled then return 0.5 end
-        return math.max(0.001,M.Due-(finite(now) and now or F.Now()))
-    end
-    function M.Tick(now)
-        now=finite(now) and now or F.Now()
-        if not F.Settings.MortarEnabled then if M.Player then M.Stop() end;return false end
-        local world,pc,player,w=context()
-        if not world or not w or kind(w)~="mortar" or get(w,"MortarState")~=2 then
-            M.Stop();M.Status="not_placed_mortar";M.Due=now+0.5;return false
-        end
-        if M.World~=world or M.PC~=pc or M.Player~=player or M.Weapon~=w then
-            M.Stop();M.World=world;M.PC=pc;M.Player=player;M.Weapon=w
-        end
-        if now<M.Due-0.000001 and (not M.LastTime or now>=M.LastTime) then return false end
-        M.LastTime=now;M.Due=now+0.5;M.ActivePlaced=true;M.Status="targeting"
-        if not enemy(player,M.Target) then
-            M.Target=nil
-            if now>=M.ScanDue then M.Candidates=allPlayers();M.ScanDue=now+0.25 end
-            local width,height=viewport(pc)
-            local best,score=nil,math.huge
-            for _,target in pairs(M.Candidates) do
-                if enemy(player,target) then
-                    local p=pelvis(target)
-                    if p then local x,y=project(pc,p)
-                        if x and x>0 and y>0 then
-                            local dx,dy=x-width/2,y-height/2
-                            local d=dx*dx+dy*dy
-                            if finite(d) and d<score and d<=(3.6*width/2)^2 then best,score=target,d end
-                        end
-                    end
-                end
-            end
-            M.Target=best
-        end
-        local target=M.Target
-        if not target then M.Status="no_target";return false end
-        local base,launch=pelvis(target),pos(call(player,"K2_GetActorLocation"))
-        if not base or not launch then M.Status="position_unavailable";return false end
-        launch.Z=launch.Z+50
-        local predicted,fallback=predict(target,base,launch)
-        local ok,angle,tof=solve(launch,predicted)
-        if not ok and fallback then ok,angle,tof=fallback[1],fallback[2],fallback[3] end
-        if not ok or not finite(tof) or not finite(angle) then M.Status="unreachable";return false end
-        if not MathLib or not MathLib.FindLookAtRotation then M.Status="math_unavailable";return false end
-        local desired=MathLib.FindLookAtRotation(nativeVector(camera(pc,player,launch)),nativeVector(predicted))
-        local current=call(pc,"GetControlRotation")
-        if not desired or not current or not finite(desired.Yaw) or not finite(current.Pitch) or not finite(current.Yaw) then return false end
-        local pitch=((angle-45)/43)*90-60
-        local dp,dy=(pitch-current.Pitch+180)%360-180,(desired.Yaw-current.Yaw+180)%360-180
-        local final={Pitch=current.Pitch+dp,Yaw=current.Yaw+dy,Roll=0}
-        local world2,pc2,player2,w2=context()
-        if not F.Settings.MortarEnabled or world2~=world or pc2~=pc or player2~=player or w2~=w or get(w,"MortarState")~=2 or not enemy(player,target) then M.Stop();return false end
-        local accepted=rotation(pc,final,"MortarAim")
-        M.Status=accepted and "rotation_call_accepted" or "rotation_failed"
-        return accepted
-    end
 end
 
 -- All features share the existing ESP render runner. No new repeating timer.
@@ -8889,7 +8729,7 @@ do
         if not (login and login.Authorized) then
             if not F.AuthLocked then
                 checked(F.V1.Reset,"V1.Lock");checked(F.Wall.Stop,"Wall.Lock")
-                checked(F.Aim2.Stop,"Aim2.Lock");checked(F.Mortar.Stop,"Mortar.Lock")
+                checked(F.Aim2.Stop,"Aim2.Lock")
                 _G.XthrlenState.offPitch=0;_G.XthrlenState.offYaw=0;F.AimLastClock=nil
                 checked(g_vipserver_ApplyiPadView,"Ipad.Lock")
             end
@@ -8906,7 +8746,6 @@ do
             checked(F.V1.Reset,"V1.Reset")
             checked(F.Wall.Stop,"Wall.Reset")
             checked(F.Aim2.Stop,"Aim2.Reset")
-            checked(F.Mortar.Stop,"Mortar.Reset")
             if _G.LunarKick then checked(_G.LunarKick.Stop,"Kick.Reset") end
             F.Wall.ConsoleWorld=nil
             _G.AimTouchVisCache={}
@@ -8920,7 +8759,6 @@ do
         if F.V1.State.Canvas and not g_vipserver_ESPValid(F.V1.State.Canvas) then checked(F.V1.Reset,"V1.CanvasReset");F.V1Due=0 end
         if not pc or not pawn then
             if F.Aim2.Player or next(F.Aim2.Records) then checked(F.Aim2.Stop,"Aim2.NoPlayer") end
-            if F.Mortar.Player then checked(F.Mortar.Stop,"Mortar.NoPlayer") end
             if _G.LunarKick and (_G.LunarKick.LastWeapon or next(_G.LunarKick.Records)) then checked(_G.LunarKick.Stop,"Kick.NoPlayer") end
             if not F.V1Disabled then checked(F.V1.Reset,"V1.NoPlayer") end
             F.V1Disabled=true
@@ -8952,7 +8790,6 @@ do
             checked(F.Aim2.Stop,"Aim2.Restore")
             F.Aim2RestoreDue=now+0.5
         end
-        if F.Settings.MortarEnabled and (now>=F.Mortar.Due-0.000001 or (F.Mortar.LastTime and now<F.Mortar.LastTime)) then checked(F.Mortar.Tick,"Mortar.Tick") end
 
         local aimRunning=F.Settings.AimEnabled or F.Settings.AimSniperScope==true or F.Settings.AimShotgun==true
             or F.Settings.StackAimSniper==true or F.Settings.StackAimSG==true
@@ -8998,7 +8835,6 @@ do
             or F.Settings.StackAimSniper==true or F.Settings.StackAimSG==true then due(F.AimDue) end
         if F.Settings.Aim2Enabled then nextDelay=math.min(nextDelay,F.Aim2.NextInterval(now))
         elseif next(F.Aim2.Records) then due(F.Aim2RestoreDue) end
-        if F.Settings.MortarEnabled then nextDelay=math.min(nextDelay,F.Mortar.NextInterval(now)) end
         if F.Settings.KickControl==true then due(F.KickDue or now) end
         if F.Settings.WallEnabled then due(F.Wall.LastTick+0.30);due(F.Wall.LastCleanup+F.Wall.CleanupInterval) end
         if _G.MWConfig.IpadView then due(F.IpadDue) end
@@ -9012,7 +8848,6 @@ do
         if login and login.NeedsUpdate then F.LoginDue=0 end
         F.V1Due=0;F.AimDue=0
         if F.Aim2 then F.Aim2.Due=0 end
-        if F.Mortar then F.Mortar.Due=0 end
         F.Wall.LastTick=-999
         local due=g_vipserver_ESPRunnerToken.Due
         if not due or due-g_vipserver_ESPNow()>0.002 then g_vipserver_ESPSchedule(0.001) end
