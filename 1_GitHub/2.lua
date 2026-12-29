@@ -2494,7 +2494,7 @@ local function startBaselineHacks()
     end
     local g_vipserver_EnsureHackMenu
     do
-        local VERSION = "LunarSettings.V9.24.FPS144Fix"
+        local VERSION = "LunarSettings.V9.25.FPSBottom"
         local function runtime()
             local state = _G.LunarNativeSettingsRuntime
             if type(state) ~= "table" then state = {}; _G.LunarNativeSettingsRuntime = state end
@@ -2678,9 +2678,6 @@ local function startBaselineHacks()
                 table.insert(Other,3,rangeItem("LunarIpadFOV","iPad FOV",90,120,"LunarIpad",
                 function() return featureState().Settings.IpadFOV end,"SetIpadFOV"))
             end
-            table.insert(Other,1,{Key="LunarUnlockFPS",UI=AliasMap.Switcher,Text="✦ Unlock 144 FPS",ExpandIndex=0,
-                GetFunc=function() return featureState().Settings.UnlockFPS==true end,
-                SetFunc=function(c,v) featureState().SetUnlockFPS(value(c,v));return true end})
             Other[#Other+1]={Key="LunarEspMaster",UI=AliasMap.Switcher,Text="✦ ESP MASTER  (Master)",ExpandIndex=0,
                 GetFunc=function() return _G.g_vipserver_VIPShotESP.Enabled==true end,
                 SetFunc=function(c,v)
@@ -2700,12 +2697,15 @@ local function startBaselineHacks()
             local names={"Pink","White","Cyan","Green","Yellow","Saffron","Red"}
             for i,entry in ipairs({{"WallVisible","Wall Visible Color"},{"WallOccluded","Wall Behind-Wall Color"}}) do
                 local key,label=entry[1],entry[2]
-                table.insert(Other,2+i,{Key="Lunar"..key,UI=AliasMap.CompactSwitcher or AliasMap.Switcher,Text=label,
+                table.insert(Other,1+i,{Key="Lunar"..key,UI=AliasMap.CompactSwitcher or AliasMap.Switcher,Text=label,
                     EventType=F.ESPSettingsEventType,EventID=3,
                     ExpandHandle="LunarWall",SwitcherText=names,SwitcherValue={1,2,3,4,5,6,7},
                     GetFunc=function() return featureState().Settings[key] end,
                     SetFunc=function(c,v) return featureState().SetWallColor(key,value(c,v)) end})
             end
+            Other[#Other+1]={Key="LunarUnlockFPS",UI=AliasMap.Switcher,Text="✦ Unlock 144 FPS",ExpandIndex=0,
+                GetFunc=function() return featureState().Settings.UnlockFPS==true end,
+                SetFunc=function(c,v) featureState().SetUnlockFPS(value(c,v));return true end}
             local TitleSwitcher=AliasMap.TitleSwitcher or AliasMap.Switcher
             local AimStack={}
             local function stSwitch(key,label,parent)
