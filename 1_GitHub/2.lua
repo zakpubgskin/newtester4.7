@@ -1421,7 +1421,7 @@ local function startBaselineHacks()
             end
             return Core
         end)()
-        local UI={Version="LunarUI.V15.CompactPicture.1"}
+        local UI={Version="LunarUI.V16.RealIcons.1"}
         local function member(o,k)
             if o==nil then return nil end
             local ok,v=pcall(function() return o[k] end);if ok then return v end
@@ -1704,9 +1704,17 @@ local function startBaselineHacks()
                 local violetBright=color(205,165,255)
                 local lineColor=color(72,48,134)
                 outlined(0,0,W,H,18,edge,body,1,1,10)
-                circle(54,54,22,color(154,98,255),5,1)
-                circle(54,54,19,color(82,44,178),6,1)
-                text("Z",36,36,36,36,21,white,9,true,true)
+                circle(54,54,24,color(168,112,255),4,.30)
+                circle(54,54,21.5,color(190,140,255),5,1)
+                circle(54,54,19.5,color(96,52,212),6,1)
+                circle(54,54,17.2,color(42,23,106),7,1)
+                circle(54,54,15,color(24,13,66),7,1)
+                line(49.1,45.2,63.1,45.2,4.4,color(10,6,32),8)
+                line(63.1,45.2,49.1,62.2,4.4,color(10,6,32),8)
+                line(48.1,62.2,62.1,62.2,4.4,color(10,6,32),8)
+                line(48,44,62,44,4.0,color(250,247,255),9)
+                line(62,44,48,61,4.0,color(242,235,255),9)
+                line(47,61,61,61,4.0,color(250,247,255),9)
                 text("ZakPubgSkin",90,26,220,32,22,white,9,true,false)
                 text("@Zakarya_OP",91,58,180,18,12,violet,8,true,false)
                 text("PREMIUM",W-166,37,88,20,12,violet,9,true,true)
@@ -1827,6 +1835,63 @@ local function startBaselineHacks()
                         end
                         setStatus("Clipboard empty — paste manually")
                     end)
+                    local function iconShield(cx,cy,z)
+                        local rows=14
+                        local function shape(ox,oy,sw,sh,stops,zz,alpha)
+                            for i=0,rows-1 do
+                                local t=(i+.5)/rows
+                                local half
+                                if t<.2 then half=sw*.5*(.55+.45*(t/.2))
+                                elseif t<.58 then half=sw*.5
+                                else half=sw*.5*math.max(0,1-((t-.58)/.42)^1.4) end
+                                if half>.05 then
+                                    local c
+                                    if type(stops[1])=="number" then c=color(stops[1],stops[2],stops[3],alpha or 1)
+                                    else c=sample(stops,t,alpha or 1) end
+                                    drawRect(ox-half,oy-sh*.5+t*sh-sh/rows*.5,half*2,sh/rows+.3,c,zz,alpha or 1)
+                                end
+                            end
+                        end
+                        shape(cx+1.1,cy+1.2,16.5,18.5,{6,24,24},z+1,1)
+                        shape(cx,cy,16,18,{{132,250,198},{40,200,138},{10,124,90}},z+2,1)
+                        shape(cx-1.7,cy-1.7,8.8,10.2,{255,255,255},z+3,.20)
+                        line(cx-4.2,cy+.4,cx-1.3,cy+3.4,2.2,color(6,74,52),z+3)
+                        line(cx-1.3,cy+3.4,cx+4.8,cy-3.2,2.2,color(6,74,52),z+3)
+                        line(cx-4.2,cy+.4,cx-1.3,cy+3.4,1.7,color(245,255,250),z+4)
+                        line(cx-1.3,cy+3.4,cx+4.8,cy-3.2,1.7,color(245,255,250),z+4)
+                    end
+                    local function iconBolt(cx,cy,z)
+                        local pts={{3.6,-10},{-6.2,0.6},{-1.2,0.6},{-3.8,10},{6.6,-1.6},{1.7,-1.6}}
+                        local function poly(ox,oy,th,c,zz)
+                            for j=1,#pts do
+                                local a=pts[j];local b=pts[(j%#pts)+1]
+                                line(cx+ox+a[1],cy+oy+a[2],cx+ox+b[1],cy+oy+b[2],th,c,zz)
+                            end
+                        end
+                        poly(1.1,1.2,5.2,color(74,40,8),z+1)
+                        poly(0,0,4.6,color(255,184,40),z+2)
+                        poly(0,0,3.0,color(255,214,86),z+3)
+                        poly(-.5,-.6,1.4,color(255,246,196),z+4)
+                    end
+                    local function iconHeadset(cx,cy,z)
+                        local function arc(ox,oy,th,c,zz)
+                            local q={{-9.4,2.6},{-8.2,-2.4},{-4.8,-7.0},{0,-8.8},{4.8,-7.0},{8.2,-2.4},{9.4,2.6}}
+                            for j=1,#q-1 do
+                                line(cx+ox+q[j][1],cy+oy+q[j][2],cx+ox+q[j+1][1],cy+oy+q[j+1][2],th,c,zz)
+                            end
+                        end
+                        arc(1.1,1.2,4.4,color(7,20,54),z+1)
+                        roundBox(cx-12.1,cy-1.8,5.4,11.2,2.6,{{60,170,255},{26,108,230},{12,76,176}},z+1,1,2)
+                        roundBox(cx+6.7,cy-1.8,5.4,11.2,2.6,{{80,190,255},{36,126,244},{14,84,190}},z+1,1,2)
+                        arc(0,0,3.6,color(66,174,255),z+2)
+                        arc(-.7,-.8,1.3,color(170,230,255),z+3)
+                        roundBox(cx-11.0,cy-1.2,4.6,10.0,2.3,{{110,210,255},{48,156,250},{20,96,220}},z+3,1,2)
+                        roundBox(cx+6.4,cy-1.2,4.6,10.0,2.3,{{120,216,255},{56,164,252},{24,104,228}},z+3,1,2)
+                        line(cx+8.8,cy+9.0,cx+7.0,cy+11.2,1.9,color(12,40,88),z+2)
+                        line(cx+7.0,cy+11.2,cx+1.8,cy+11.0,1.9,color(52,144,240),z+4)
+                        line(cx+9.0,cy+9.2,cx+7.0,cy+11.0,1.1,color(150,220,255),z+5)
+                        roundBox(cx-0.6,cy+9.3,4.8,3.0,1.5,{{140,224,255},{54,162,250},{24,100,220}},z+4,1,1)
+                    end
                     local pillY=242
                     local pillW=140
                     local pillXs={28,175,322}
@@ -1835,18 +1900,13 @@ local function startBaselineHacks()
                         local x=pillXs[i]
                         outlined(x,pillY,pillW,34,9,purpleLine,dark,4,1,1)
                         if i==1 then
-                            diamond(x+34,pillY+17,8,violet,7)
+                            iconShield(x+31,pillY+17,6)
                         elseif i==2 then
-                            line(x+29,pillY+9,x+34,pillY+14,1.5,violet,7)
-                            line(x+34,pillY+14,x+30,pillY+15,1.4,violet,7)
-                            line(x+30,pillY+15,x+36,pillY+24,1.5,violet,7)
+                            iconBolt(x+31,pillY+17,6)
                         else
-                            circle(x+34,pillY+17,5,violet,6,1)
-                            circle(x+34,pillY+17,3.2,color(15,10,36),7,1)
-                            line(x+34,pillY+17,x+34,pillY+14,1.1,violetBright,8)
-                            line(x+34,pillY+17,x+37,pillY+19,1.1,violetBright,8)
+                            iconHeadset(x+31,pillY+16.5,6)
                         end
-                        text(pillLabels[i],x+47,pillY+7,pillW-54,20,12,white,9,true,false)
+                        text(pillLabels[i],x+48,pillY+7,pillW-56,20,12,white,9,true,false)
                     end
                     outlined(28,188,434,44,10,purpleLine,dark,4,1,1)
                     d.Status=text(status or "Paste your key to continue",46,200,398,22,14,lavender,9,true,false,true)
@@ -1878,10 +1938,26 @@ local function startBaselineHacks()
                 add(button,bx+2,by+2,bw-4,bh-4,10,true)
                 if not welcome then
                     line(30,H-72,W-30,H-72,1,lineColor,5)
-                    text("ZakPubgSkin",28,H-46,96,22,12,soft,8,true,false)
-                    circle(118,H-35,2.1,violet,8,1)
-                    text("@Zakarya_OP",128,H-46,140,22,12,violet,8,true,false)
-                    text("Get Key >",W-120,H-46,92,22,12,violet,8,true,true)
+                    text("ZakPubgSkin",28,H-49,94,20,12,soft,8,true,false)
+                    local tx,ty=124,H-39
+                    circle(tx+1,ty+1.2,12,color(4,12,32),6,.85)
+                    roundBox(tx-11.5,ty-11.5,23,23,11.5,{{104,212,255},{36,166,236},{16,112,198}},6,1,3)
+                    local plane={{-6.4,.2},{7.2,-6.2},{2.4,6.8},{-1.2,1.4}}
+                    local function tline(a,b,th,c,z)
+                        line(tx+a[1],ty+a[2],tx+b[1],ty+b[2],th,c,z)
+                    end
+                    tline(plane[1],plane[2],2.2,color(8,62,124),8)
+                    tline(plane[2],plane[3],2.2,color(8,62,124),8)
+                    tline(plane[3],plane[4],2.2,color(8,62,124),8)
+                    tline(plane[4],plane[1],2.2,color(8,62,124),8)
+                    tline(plane[4],{4.8,.3},1.3,color(8,62,124),8)
+                    tline(plane[1],plane[2],1.9,color(255,255,255),9)
+                    tline(plane[2],plane[3],1.9,color(238,249,255),9)
+                    tline(plane[3],plane[4],1.9,color(238,249,255),9)
+                    tline(plane[4],plane[1],1.9,color(255,255,255),9)
+                    tline(plane[4],{4.8,.3},1.1,color(214,240,255),9)
+                    outlined(W-128,H-56,100,34,9,purpleLine,bright,4,1,3)
+                    text("GET KEY  ›",W-128,H-48,100,18,11,white,9,true,true)
                 end
                 d.Event=button.OnClicked
                 d.Handle=d.Event:Add(function()
