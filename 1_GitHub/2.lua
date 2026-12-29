@@ -2494,7 +2494,7 @@ local function startBaselineHacks()
     end
     local g_vipserver_EnsureHackMenu
     do
-        local VERSION = "LunarSettings.V9.22.CleanStack"
+        local VERSION = "LunarSettings.V9.23.FPS144"
         local function runtime()
             local state = _G.LunarNativeSettingsRuntime
             if type(state) ~= "table" then state = {}; _G.LunarNativeSettingsRuntime = state end
@@ -2678,6 +2678,9 @@ local function startBaselineHacks()
                 table.insert(Other,3,rangeItem("LunarIpadFOV","iPad FOV",90,120,"LunarIpad",
                 function() return featureState().Settings.IpadFOV end,"SetIpadFOV"))
             end
+            table.insert(Other,1,{Key="LunarUnlockFPS",UI=AliasMap.Switcher,Text="✦ Unlock 144 FPS",ExpandIndex=0,
+                GetFunc=function() return featureState().Settings.UnlockFPS==true end,
+                SetFunc=function(c,v) featureState().SetUnlockFPS(value(c,v));return true end})
             Other[#Other+1]={Key="LunarEspMaster",UI=AliasMap.Switcher,Text="✦ ESP MASTER  (Master)",ExpandIndex=0,
                 GetFunc=function() return _G.g_vipserver_VIPShotESP.Enabled==true end,
                 SetFunc=function(c,v)
@@ -5783,6 +5786,8 @@ local function startBaselineHacks()
         settings.AimTarget=number(settings.AimTarget,1,3,1)
         settings.AimEnabled=settings.AimEnabled==true
         settings.WallEnabled=settings.WallEnabled==true
+        settings.UnlockFPS=settings.UnlockFPS==true
+        _G.MWConfig.UnlockFPS=settings.UnlockFPS
         settings.WallSafeMode=settings.WallSafeMode~=false
         settings.WallVisible=number(settings.WallVisible,1,7,1)
         settings.WallOccluded=number(settings.WallOccluded,1,7,2)
@@ -5874,10 +5879,17 @@ local function startBaselineHacks()
                 if payload then
                     loadedSettings=true
                     F.SettingsReadPath=path
-                    for _,key in ipairs({"AimEnabled","WallEnabled","IpadEnabled","Aim2Enabled"}) do
+                    for _,key in ipairs({"AimEnabled","WallEnabled","IpadEnabled","Aim2Enabled","UnlockFPS"}) do
                         local val=payload:match("%f[%w_]"..key.."%s*=%s*(%a+)")
                         if val=="true" or val=="false" then
-                            if key=="IpadEnabled" then _G.MWConfig.IpadView=val=="true" else settings[key]=val=="true" end
+                            if key=="IpadEnabled" then
+                                _G.MWConfig.IpadView=val=="true"
+                            elseif key=="UnlockFPS" then
+                                settings.UnlockFPS=val=="true"
+                                _G.MWConfig.UnlockFPS=settings.UnlockFPS
+                            else
+                                settings[key]=val=="true"
+                            end
                         end
                     end
                     for _,key in ipairs({"IpadFOV","AimSpeed","AimTarget"}) do
@@ -5985,7 +5997,7 @@ local function startBaselineHacks()
             if not F.Dirty or not io or not io.open then return end
             local lines={"return {", "  IpadEnabled = "..tostring(_G.MWConfig.IpadView==true)..","}
             for _,key in ipairs({"AimEnabled","WallEnabled","Aim2Enabled","IpadFOV","AimSpeed","AimTarget","WallVisible","WallOccluded","AimFOV","AimDist","EspRange","EspMaxTargets","KickAmount","AimScopePred","ManualAimSpeed","ManualAimFOV","ManualAimDist","ManualAimTarget"}) do lines[#lines+1]="  "..key.." = "..tostring(settings[key]).."," end
-            for _,key in ipairs({"AimVisCheck","AimIgKnock","AimIgBot","AimSniperScope","AimShotgun","WallSafeMode","ManualAimIgBot","ManualAimIgKnock","ManualAimVisCheck"}) do lines[#lines+1]="  "..key.." = "..tostring(settings[key]==true).."," end
+            for _,key in ipairs({"AimVisCheck","AimIgKnock","AimIgBot","AimSniperScope","AimShotgun","UnlockFPS","WallSafeMode","ManualAimIgBot","ManualAimIgKnock","ManualAimVisCheck"}) do lines[#lines+1]="  "..key.." = "..tostring(settings[key]==true).."," end
             for key in pairs(STACK_RANGES) do lines[#lines+1]="  "..key.." = "..tostring(settings[key]).."," end
             for key in pairs(STACK_BOOLS) do lines[#lines+1]="  "..key.." = "..tostring(settings[key]==true).."," end
             for _,key in ipairs({"Name","Line","Health","Distance","EnemyCounter"}) do lines[#lines+1]="  V1_"..key.." = "..tostring(_G.g_Botmater_ESPOptions[key]==true).."," end
@@ -6033,6 +6045,462 @@ local function startBaselineHacks()
             _G.LexusState.CustomTextData.IpadViewFOV=settings.IpadFOV
             pcall(g_vipserver_ApplyiPadView)
             F.MarkDirty(true)
+        end
+        do
+            local function fpsRequire(name)
+                local ok,mod=pcall(require,name)
+                if ok then return mod end
+                return nil
+            end
+            local function fpsImport(name)
+                local ok,mod=pcall(import,name)
+                if ok then return mod end
+                return nil
+            end
+            local function fpsCvar(name)
+                local value=nil
+                pcall(function()
+                    local lib=fpsImport("STExtraBlueprintFunctionLibrary")
+                    if lib and type(lib.GetConsoleVariableFloatValue)=="function" then
+                        value=lib.GetConsoleVariableFloatValue(name)
+                    end
+                end)
+                return tonumber(value)
+            end
+            local function fpsGameInstance()
+                local gi=nil
+                pcall(function()
+                    local ui=fpsRequire("client.common.ui_util")
+                    if ui and type(ui.GetGameInstance)=="function" then gi=ui.GetGameInstance() end
+                end)
+                if not gi then
+                    pcall(function() gi=slua_GameFrontendHUD:GetGameInstance() end)
+                end
+                return gi
+            end
+            local function fpsUserSettings()
+                local cfg=nil
+                pcall(function()
+                    local hud=slua_GameFrontendHUD
+                    if hud and type(hud.GetUserSettings)=="function" then cfg=hud:GetUserSettings() end
+                end)
+                return cfg
+            end
+            local FPSUnlock={Target=144,Patched=false,Active=false,LastEnforce=-999,Undo={},UltraPakRequested=false}
+            F.FPS=FPSUnlock
+            if type(_G.Zakpubgskin_)~="table" then _G.Zakpubgskin_={} end
+            if type(_G.Zakpubgskin)~="table" then _G.Zakpubgskin={} end
+            _G.Zakpubgskin_.TargetFPS=144
+            _G.Zakpubgskin_.UnlockFPS=settings.UnlockFPS==true
+            _G.MWConfig.UnlockFPS=settings.UnlockFPS==true
+            if type(_G.OwenNeonRestoreFPS)~="function" then
+                _G.OwenNeonRestoreFPS=function()
+                    if _G.OwenNeonOriginalFPS~=nil then
+                        local gi=fpsGameInstance()
+                        if gi then pcall(function() gi:ExecuteCMD("t.MaxFPS",tostring(_G.OwenNeonOriginalFPS)) end) end
+                    end
+                end
+            end
+            local function fpsEnsureOriginals()
+                if _G.OwenNeonOriginalFPS==nil then
+                    local v=fpsCvar("t.MaxFPS")
+                    if v~=nil then _G.OwenNeonOriginalFPS=v end
+                end
+                if FPSUnlock.OriginalFrameRateLimit==nil then
+                    local v=fpsCvar("r.FrameRateLimit")
+                    if v~=nil then FPSUnlock.OriginalFrameRateLimit=v end
+                end
+            end
+            function FPSUnlock.Install()
+                if FPSUnlock.Patched then return true end
+                local login=_G.LunarLoginRuntime
+                if not (login and login.Authorized) then return false end
+                local undo=FPSUnlock.Undo
+                local function rep(tbl,key,value)
+                    if type(tbl)~="table" then return false end
+                    local old=tbl[key]
+                    tbl[key]=value
+                    undo[#undo+1]=function() tbl[key]=old end
+                    return true
+                end
+                fpsEnsureOriginals()
+                pcall(function()
+                    local SettingCfg=fpsRequire("client.logic.setting.setting_config")
+                    local GraphicSettingDB=fpsRequire("client.slua.umg.NewSetting.GraphicsNew.GraphicSettingDB")
+                    if SettingCfg then
+                        if SettingCfg.TpViewValue then rep(SettingCfg.TpViewValue,"max",160) end
+                        if SettingCfg.FpViewValue then rep(SettingCfg.FpViewValue,"max",160) end
+                    end
+                    if GraphicSettingDB and GraphicSettingDB.TpViewValue then
+                        rep(GraphicSettingDB.TpViewValue,"max",160)
+                    end
+                end)
+                pcall(function()
+                    local logic_setting_graphics=fpsRequire("client.slua.logic.setting.logic_setting_graphics")
+                    local GSC_FPS=fpsRequire("client.slua.umg.NewSetting.GraphicsNew.Comps.GSC_FPS")
+                    local GSC_FPSFT=fpsRequire("client.slua.umg.NewSetting.GraphicsNew.Comps.GSC_FPSFT")
+                    local GraphicSettingDB=fpsRequire("client.slua.umg.NewSetting.GraphicsNew.GraphicSettingDB")
+                    local KismetMathLibrary=fpsImport("KismetMathLibrary") or _G.KismetMathLibrary
+                    local FLinearColor=fpsImport("LinearColor") or _G.FLinearColor
+                    if logic_setting_graphics then
+                        local old_SetFPS=logic_setting_graphics.SetFPS
+                        rep(logic_setting_graphics,"SetFPS",function(gameInstance,FPSLevel)
+                            if old_SetFPS then pcall(old_SetFPS,gameInstance,FPSLevel) end
+                            if FPSLevel==8 then
+                                fpsEnsureOriginals()
+                                local target=tonumber(FPSUnlock.Target) or 144
+                                if target<=0 then target=144 end
+                                if gameInstance then
+                                    pcall(function()
+                                        gameInstance:ExecuteCMD("t.MaxFPS",tostring(target))
+                                        gameInstance:ExecuteCMD("r.FrameRateLimit",tostring(target))
+                                    end)
+                                end
+                            end
+                        end)
+                    end
+                    if GSC_FPS and rawget(GSC_FPS,"__inner_impl") then
+                        local fps_impl=rawget(GSC_FPS,"__inner_impl")
+                        rep(fps_impl,"GetMaxFPSLevel",function(self) return 8,8 end)
+                        rep(fps_impl,"InitRealSupportFPS",function(self)
+                            local RealSupportFPS={}
+                            for i=1,8 do RealSupportFPS[i]={true,true} end
+                            if GraphicSettingDB then
+                                pcall(function()
+                                    GraphicSettingDB:UpdateUIData(GraphicSettingDB.RealSupportFPS,RealSupportFPS,false)
+                                end)
+                            end
+                            return RealSupportFPS
+                        end)
+                        rep(fps_impl,"UpdateSelectedFPSState",function(self,selectedLevel)
+                            if not slua.isValid(self.UIRoot) then return end
+                            local map={[2]=20,[3]=25,[4]=30,[5]=40,[6]=60,[7]=90,[8]=120}
+                            for level=2,8 do
+                                local name="NodeFps"..(map[level] or 120)
+                                local widget=self.UIRoot[name]
+                                if slua.isValid(widget) then
+                                    widget:SetIsEnabled(true)
+                                    pcall(function() widget:SetRenderOpacity(1.0) end)
+                                    local switcher=self.UIRoot["WidgetSwitcher_"..level]
+                                    if slua.isValid(switcher) then
+                                        switcher:SetActiveWidgetIndex(level==selectedLevel and 0 or 1)
+                                    end
+                                end
+                            end
+                        end)
+                    end
+                    if GSC_FPSFT and rawget(GSC_FPSFT,"__inner_impl") then
+                        local ft_impl=rawget(GSC_FPSFT,"__inner_impl")
+                        local NMinFPS,NStep,NMaxFPS=90,1,144
+                        local function clamp(v,mn,mx)
+                            if v<mn then return mn end
+                            if mx<v then return mx end
+                            return v
+                        end
+                        local function lerp(a,b,t) return a+(b-a)*t end
+                        local function _getColorByPercent(start,finish,percent)
+                            if not FLinearColor then return nil end
+                            return FLinearColor(
+                                lerp(start.R,finish.R,percent),
+                                lerp(start.G,finish.G,percent),
+                                lerp(start.B,finish.B,percent),
+                                lerp(start.A,finish.A,percent))
+                        end
+                        local function fpsFineValue(raw)
+                            local value=tonumber(raw) or NMaxFPS
+                            return clamp(value,NMinFPS,NMaxFPS)
+                        end
+                        rep(ft_impl,"ShowOrHide",function(self)
+                            self:SelfHitTestInvisible()
+                            if self.InitFPSFTSwitch then self:InitFPSFTSwitch() end
+                        end)
+                        rep(ft_impl,"InitFPSFTSwitch",function(self)
+                            local FPSFineTuneSwitch=GraphicSettingDB:GetUIData(GraphicSettingDB.FPSFineTuneSwitch)
+                            if self.UIRoot.Setting_Switch then
+                                self.UIRoot.Setting_Switch:SetSwitcherEnable2(FPSFineTuneSwitch,true)
+                            end
+                            if self.UIRoot.CanvasPanel_8 then
+                                self:SetWidgetVisible(self.UIRoot.CanvasPanel_8,FPSFineTuneSwitch)
+                            end
+                            if self.UIRoot.WidgetSwitcher_0 then
+                                self.UIRoot.WidgetSwitcher_0:SetActiveWidgetIndex(2)
+                            end
+                            if self.InitFPSFTValue165 then self:InitFPSFTValue165() end
+                        end)
+                        rep(ft_impl,"InitFPSFTValue165",function(self)
+                            local itemRoot=self.UIRoot
+                            local FPSFineTuneSwitch=GraphicSettingDB:GetUIData(GraphicSettingDB.FPSFineTuneSwitch)
+                            local FPSFineTuneNum=NMaxFPS
+                            if FPSFineTuneSwitch then
+                                FPSFineTuneNum=fpsFineValue(GraphicSettingDB:GetUIData(GraphicSettingDB.FPSFineTuneNum))
+                                itemRoot.Slider_screen3:SetLocked(false)
+                                if FLinearColor then
+                                    itemRoot.ProgressBar_screen3:SetFillColorAndOpacity(FLinearColor(1.0,1.0,1.0,1.0))
+                                    itemRoot.Slider_screen3:SetSliderHandleColor(FLinearColor(1.0,1.0,1.0,1.0))
+                                end
+                            else
+                                itemRoot.Slider_screen3:SetLocked(true)
+                                if FLinearColor then
+                                    itemRoot.ProgressBar_screen3:SetFillColorAndOpacity(FLinearColor(1.0,0.625,0.6,1))
+                                    itemRoot.Slider_screen3:SetSliderHandleColor(FLinearColor(1.0,0.625,0.6,1.0))
+                                end
+                            end
+                            local FPSFineTunePer=(FPSFineTuneNum-NMinFPS)/(NMaxFPS-NMinFPS)
+                            itemRoot.Veihclescreen3:SetText(tostring(FPSFineTuneNum))
+                            itemRoot.Slider_screen3:SetValue(FPSFineTunePer)
+                            itemRoot.ProgressBar_screen3:SetPercent(FPSFineTunePer)
+                            if FLinearColor then
+                                local startColor=FLinearColor(1.0,1.0,1.0,1.0)
+                                local midColor=FLinearColor(1.0,0.54,0.11,1.0)
+                                local endColor=FLinearColor(1.0,0.23,0.15,1.0)
+                                local sliderColor=FPSFineTunePer<0.4 and startColor
+                                    or _getColorByPercent(midColor,endColor,(FPSFineTunePer-0.4)/0.6)
+                                itemRoot.Slider_screen3:SetSliderHandleColor(sliderColor)
+                            end
+                        end)
+                        rep(ft_impl,"OnFPSFTValueChange3",function(self,FPSFineTuneNum)
+                            local value=fpsFineValue(FPSFineTuneNum)
+                            GraphicSettingDB:UpdateUIData(GraphicSettingDB.FPSFineTuneNum,value)
+                            FPSUnlock.Target=value
+                            _G.Zakpubgskin_.TargetFPS=value
+                            if self.InitFPSFTValue165 then self:InitFPSFTValue165() end
+                            if self:GetParentUI() then self:GetParentUI():SetDirty(true) end
+                            local gameInstance=GraphicSettingDB.GetGameInstance and GraphicSettingDB.GetGameInstance()
+                            if gameInstance then
+                                gameInstance:ExecuteCMD("t.MaxFPS",tostring(value))
+                                gameInstance:ExecuteCMD("r.FrameRateLimit",tostring(value))
+                            end
+                        end)
+                        rep(ft_impl,"OnFPSFTSliderValueChange3",function(self,value)
+                            if GraphicSettingDB:GetUIData(GraphicSettingDB.FPSFineTuneSwitch) and KismetMathLibrary then
+                                local FPSFineTuneNum=KismetMathLibrary.FCeil(value*(NMaxFPS-NMinFPS)/NStep)*NStep+NMinFPS
+                                self:OnFPSFTValueChange3(clamp(FPSFineTuneNum,NMinFPS,NMaxFPS))
+                            end
+                        end)
+                        rep(ft_impl,"OnFPSFTAdd",ft_impl.OnFPSFTAdd3)
+                        rep(ft_impl,"OnFPSFTMinus",ft_impl.OnFPSFTMinus3)
+                        rep(ft_impl,"OnFPSFTAdd2",ft_impl.OnFPSFTAdd3)
+                        rep(ft_impl,"OnFPSFTMinus2",ft_impl.OnFPSFTMinus3)
+                        rep(ft_impl,"OnFPSFTSliderValueChange",ft_impl.OnFPSFTSliderValueChange3)
+                        rep(ft_impl,"OnFPSFTSliderValueChange2",ft_impl.OnFPSFTSliderValueChange3)
+                    end
+                end)
+                pcall(function()
+                    local ERQ=fpsImport("ERenderQuality")
+                    local GHU=fpsRequire("client.slua.umg.NewSetting.GraphicsNew.GraphicHelperUtil")
+                    local LSG=fpsRequire("client.slua.logic.setting.logic_setting_graphics")
+                    local GraphicSettingDB=fpsRequire("client.slua.umg.NewSetting.GraphicsNew.GraphicSettingDB")
+                    local GraphicConst=fpsRequire("client.slua.umg.NewSetting.GraphicsNew.GraphicConst")
+                    if type(GHU)=="table" and not GHU.Zakpubgskin_1 then
+                        rep(GHU,"Zakpubgskin_1",true)
+                        rep(GHU,"GetEffectiveQuality",function(targetQuality) return targetQuality end)
+                    end
+                    if type(LSG)=="table" and not LSG.Zakpubgskin_1 then
+                        rep(LSG,"Zakpubgskin_1",true)
+                        rep(LSG,"MountQualityPak",function(renderQuality)
+                            if renderQuality==ERQ.ULTRAHIGHDEFINITION then
+                                pcall(LSG.MountPakFile)
+                            else
+                                pcall(LSG.UnmountPakFile)
+                            end
+                        end)
+                    end
+                    local GSC_Quality=fpsRequire("client.slua.umg.NewSetting.GraphicsNew.Comps.GSC_Quality")
+                    local q_impl=GSC_Quality and rawget(GSC_Quality,"__inner_impl")
+                    if q_impl and not q_impl.Zakpubgskin_1 then
+                        rep(q_impl,"Zakpubgskin_1",true)
+                        rep(q_impl,"OnClickQuality",function(self,quality)
+                            pcall(function()
+                                if _G.sound_config then self:PlayAudio(_G.sound_config.click_v1) end
+                            end)
+                            if type(GHU)~="table" or not GHU.CanChangeArtQuality or not GHU.CanChangeArtQuality(quality) then return end
+                            local function apply(bSave)
+                                if not slua.isValid(self.UIRoot) then return end
+                                GraphicSettingDB:UpdateSelectedQuality(quality)
+                                self:UpdateUI()
+                                if bSave then self:GetParentUI():SaveQualityAndFPS() end
+                                self:GetParentUI():SetDirty(true)
+                            end
+                            if quality==ERQ.VERYSMOOTH then apply(false);return end
+                            local FPSLevel=GraphicSettingDB:GetUIData(GraphicSettingDB.SelectedFPS)
+                            if ((quality==ERQ.HIGHDEFINITIONPLUS or quality==ERQ.ULTRAHIGHDEFINITION or quality==ERQ.HIGHDEFINITION)
+                                and FPSLevel==GraphicConst.FPSLevelDef.FPS60)
+                                or FPSLevel>=GraphicConst.FPSLevelDef.FPS90 then
+                                self:ChangeQualityAndFPSConfirm(function() apply(true) end)
+                            else
+                                apply(false)
+                            end
+                        end)
+                        local old_UD=q_impl.UpdateDownload
+                        rep(q_impl,"UpdateDownload",function(self,...)
+                            if old_UD then pcall(old_UD,self,...) end
+                            pcall(function()
+                                local gi=slua_GameFrontendHUD:GetGameInstance()
+                                if not gi or gi:GetDeviceMaxSupportLevel()>=ERQ.ULTRAHIGHDEFINITION then return end
+                                if not GameStatus.IsInLobbyOrMainCity() then return end
+                                local PufferConst=fpsRequire("client.slua.logic.download.puffer_const")
+                                local cdh=fpsRequire("client.slua.common.common_download_handler")
+                                cdh.CreateDownloadUIReturnUIBase(
+                                    PufferConst.ENUM_DownloadType.RES,
+                                    {"res_baltichd"},
+                                    self,self.UIRoot.Panel_SuperHigh,
+                                    {showProgress=true,pos=FVector2D(6,-6),size=20})
+                            end)
+                        end)
+                    end
+                    local GSC_HDR=fpsRequire("client.slua.umg.NewSetting.GraphicsNew.Comps.GSC_HDR_Item")
+                    local h_impl=GSC_HDR and rawget(GSC_HDR,"__inner_impl")
+                    if h_impl and not h_impl.Zakpubgskin_1 then
+                        rep(h_impl,"Zakpubgskin_1",true)
+                        rep(h_impl,"trySetQuality",function(self,quality,toggleIndex,isFight)
+                            if type(GHU)~="table" or not GHU.CanChangeArtQuality or not GHU.CanChangeArtQuality(quality) then return end
+                            local function inner()
+                                if isFight then self.curSelectedQuality_Fight=quality
+                                else self.curSelectedQuality=quality end
+                                self:UpdateHDRQualityAndFPS(quality,isFight)
+                                self:switchToggle(toggleIndex,isFight)
+                                self:GetParentUI():SetDirty(true)
+                            end
+                            if isFight and (quality==ERQ.HIGHDEFINITIONPLUS or quality==ERQ.ULTRAHIGHDEFINITION) then
+                                local CommonMsgBoxMgr=fpsRequire("client.slua.logic.common.logic_common_msg_box")
+                                local LU=_G.LocUtil
+                                if CommonMsgBoxMgr and type(CommonMsgBoxMgr.Show)=="function" then
+                                    CommonMsgBoxMgr.Show(2,
+                                        LU and LU.GetLocalizeResStr(101001) or "",
+                                        LU and LU.GetLocalizeResStr(200000455) or "",
+                                        inner)
+                                else
+                                    inner()
+                                end
+                            else
+                                inner()
+                            end
+                        end)
+                    end
+                end)
+                if #undo==0 then return false end
+                FPSUnlock.Patched=true
+                if type(_G.Zakpubgskin)=="table" then _G.Zakpubgskin.GraphicsUnlocked=true end
+                return true
+            end
+            function FPSUnlock.EnsurePak()
+                if FPSUnlock.UltraPakRequested then return end
+                local ERQ=fpsImport("ERenderQuality")
+                pcall(function()
+                    local cfg=fpsUserSettings()
+                    if not cfg or not ERQ or (cfg.BattleRenderQuality~=ERQ.ULTRAHIGHDEFINITION
+                        and cfg.LobbyRenderQuality~=ERQ.ULTRAHIGHDEFINITION) then return end
+                    local PufferConst=fpsRequire("client.slua.logic.download.puffer_const")
+                    local PM=fpsRequire("client.slua.logic.download.puffer.puffer_manager")
+                    if not PufferConst or not PM then return end
+                    local st=PM.GetState(PufferConst.ENUM_DownloadType.RES,{"res_baltichd"})
+                    if st==PufferConst.ENUM_DownloadState.Done then
+                        FPSUnlock.UltraPakRequested=true
+                        return
+                    end
+                    FPSUnlock.UltraPakRequested=true
+                    PM.Download(PufferConst.ENUM_DownloadType.RES,{"res_baltichd"},"ZakpubgskinUltraHD",function() end)
+                end)
+            end
+            function FPSUnlock.Enforce()
+                local hud=slua_GameFrontendHUD
+                local cfg=fpsUserSettings()
+                if cfg and cfg.BattleFPS~=8 then
+                    if FPSUnlock.OriginalBattleFPS==nil then FPSUnlock.OriginalBattleFPS=cfg.BattleFPS end
+                    pcall(function() hud:BeginModifyUserSettings() end)
+                    cfg.BattleFPS=8
+                    pcall(function() hud:FinishModifyUserSettings() end)
+                end
+                fpsEnsureOriginals()
+                local target=tonumber(FPSUnlock.Target) or 144
+                if target<=0 then target=144 end
+                if _G.Zakpubgskin_ then _G.Zakpubgskin_.TargetFPS=target end
+                local curFPS=fpsCvar("t.MaxFPS")
+                local curLimit=fpsCvar("r.FrameRateLimit")
+                local need=(curFPS==nil or math.abs(curFPS-target)>0.1)
+                    or (curLimit==nil or math.abs(curLimit-target)>0.1)
+                if need then
+                    local gi=fpsGameInstance()
+                    if gi then
+                        pcall(function()
+                            gi:ExecuteCMD("t.MaxFPS",tostring(target))
+                            gi:ExecuteCMD("r.FrameRateLimit",tostring(target))
+                        end)
+                    end
+                end
+            end
+            function FPSUnlock.Restore()
+                local undo=FPSUnlock.Undo
+                for i=#undo,1,-1 do pcall(undo[i]) end
+                FPSUnlock.Undo={}
+                FPSUnlock.Patched=false
+                FPSUnlock.Active=false
+                FPSUnlock.LastEnforce=-999
+                if type(_G.Zakpubgskin)=="table" then _G.Zakpubgskin.GraphicsUnlocked=false end
+                local gi=fpsGameInstance()
+                if gi then
+                    if _G.OwenNeonOriginalFPS~=nil then
+                        pcall(function() gi:ExecuteCMD("t.MaxFPS",tostring(_G.OwenNeonOriginalFPS)) end)
+                    end
+                    if FPSUnlock.OriginalFrameRateLimit~=nil then
+                        pcall(function() gi:ExecuteCMD("r.FrameRateLimit",tostring(FPSUnlock.OriginalFrameRateLimit)) end)
+                    end
+                end
+                _G.OwenNeonOriginalFPS=nil
+                FPSUnlock.OriginalFrameRateLimit=nil
+                if FPSUnlock.OriginalBattleFPS~=nil then
+                    local orig=FPSUnlock.OriginalBattleFPS
+                    pcall(function()
+                        local hud=slua_GameFrontendHUD
+                        local cfg=hud and hud:GetUserSettings()
+                        if cfg then
+                            hud:BeginModifyUserSettings()
+                            cfg.BattleFPS=orig
+                            hud:FinishModifyUserSettings()
+                        end
+                    end)
+                    FPSUnlock.OriginalBattleFPS=nil
+                end
+            end
+            function FPSUnlock.Step()
+                if not settings.UnlockFPS then
+                    if FPSUnlock.Active or FPSUnlock.Patched then FPSUnlock.Restore() end
+                    return
+                end
+                local login=_G.LunarLoginRuntime
+                if not (login and login.Authorized) then
+                    if FPSUnlock.Active or FPSUnlock.Patched then FPSUnlock.Restore() end
+                    return
+                end
+                FPSUnlock.Active=true
+                if not FPSUnlock.Patched then FPSUnlock.Install() end
+                if _G.Zakpubgskin_ then _G.Zakpubgskin_.UnlockFPS=true end
+                FPSUnlock.Enforce()
+                FPSUnlock.EnsurePak()
+            end
+            F.SetUnlockFPS=function(enabled)
+                local on=(enabled==true or enabled==1 or enabled=="1")
+                settings.UnlockFPS=on
+                _G.MWConfig.UnlockFPS=on
+                if type(_G.Zakpubgskin_)~="table" then _G.Zakpubgskin_={} end
+                _G.Zakpubgskin_.UnlockFPS=on
+                _G.Zakpubgskin_.TargetFPS=FPSUnlock.Target or 144
+                if on then
+                    FPSUnlock.LastEnforce=-999
+                    local ok,err=pcall(FPSUnlock.Step)
+                    if not ok then F.Error("FPS.Unlock",err) end
+                else
+                    if FPSUnlock.Active or FPSUnlock.Patched or _G.OwenNeonOriginalFPS~=nil or FPSUnlock.OriginalBattleFPS~=nil or #FPSUnlock.Undo>0 then
+                        local ok,err=pcall(FPSUnlock.Restore)
+                        if not ok then F.Error("FPS.Restore",err) end
+                    end
+                    _G.Zakpubgskin_.UnlockFPS=false
+                    _G.MWConfig.UnlockFPS=false
+                end
+                if on and F.Wake then F.Wake() end
+                F.MarkDirty(true)
+                return true
+            end
         end
         F.SetKickControl=function(enabled)
             settings.KickControl=(enabled==true or enabled==1)
@@ -6494,6 +6962,7 @@ local function startBaselineHacks()
             if F.Wall then F.Wall.Stop() end
             if F.Aim2 then F.Aim2.Stop() end
             if _G.LunarKick then pcall(_G.LunarKick.Stop) end
+            if F.FPS and F.FPS.Restore then pcall(F.FPS.Restore) end
         end
     end
     do
@@ -8813,12 +9282,20 @@ local function startBaselineHacks()
                     checked(F.Aim2.Stop,"Aim2.Lock")
                     _G.XthrlenState.offPitch=0;_G.XthrlenState.offYaw=0;F.AimLastClock=nil
                     checked(g_vipserver_ApplyiPadView,"Ipad.Lock")
+                    if F.FPS and (F.FPS.Active or F.FPS.Patched or next(F.FPS.Undo or {})~=nil) then pcall(F.FPS.Restore) end
                 end
                 F.AuthLocked=true
                 if next(F.Aim2.Records) then checked(F.Aim2.Stop,"Aim2.LockRestore") end
                 return
             end
             F.AuthLocked=false
+            if F.FPS and (settings.UnlockFPS or F.FPS.Active or F.FPS.Patched) then
+                local clock=os.clock()
+                if clock-(F.FPS.LastEnforce or -999)>=2 or clock<(F.FPS.LastEnforce or 0) then
+                    F.FPS.LastEnforce=clock
+                    checked(F.FPS.Step,"FPS.Unlock")
+                end
+            end
             local world=g_vipserver_ESPWorld()
             local pc=g_vipserver_ESPGetController()
             local pawn=g_vipserver_ESPGetLocalCharacter()
