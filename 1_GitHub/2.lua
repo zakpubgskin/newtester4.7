@@ -2494,7 +2494,7 @@ local function startBaselineHacks()
     end
     local g_vipserver_EnsureHackMenu
     do
-        local VERSION = "LunarSettings.V9.23.FPS144"
+        local VERSION = "LunarSettings.V9.24.FPS144Fix"
         local function runtime()
             local state = _G.LunarNativeSettingsRuntime
             if type(state) ~= "table" then state = {}; _G.LunarNativeSettingsRuntime = state end
@@ -2700,7 +2700,7 @@ local function startBaselineHacks()
             local names={"Pink","White","Cyan","Green","Yellow","Saffron","Red"}
             for i,entry in ipairs({{"WallVisible","Wall Visible Color"},{"WallOccluded","Wall Behind-Wall Color"}}) do
                 local key,label=entry[1],entry[2]
-                table.insert(Other,1+i,{Key="Lunar"..key,UI=AliasMap.CompactSwitcher or AliasMap.Switcher,Text=label,
+                table.insert(Other,2+i,{Key="Lunar"..key,UI=AliasMap.CompactSwitcher or AliasMap.Switcher,Text=label,
                     EventType=F.ESPSettingsEventType,EventID=3,
                     ExpandHandle="LunarWall",SwitcherText=names,SwitcherValue={1,2,3,4,5,6,7},
                     GetFunc=function() return featureState().Settings[key] end,
@@ -6285,122 +6285,10 @@ local function startBaselineHacks()
                         rep(ft_impl,"OnFPSFTSliderValueChange2",ft_impl.OnFPSFTSliderValueChange3)
                     end
                 end)
-                pcall(function()
-                    local ERQ=fpsImport("ERenderQuality")
-                    local GHU=fpsRequire("client.slua.umg.NewSetting.GraphicsNew.GraphicHelperUtil")
-                    local LSG=fpsRequire("client.slua.logic.setting.logic_setting_graphics")
-                    local GraphicSettingDB=fpsRequire("client.slua.umg.NewSetting.GraphicsNew.GraphicSettingDB")
-                    local GraphicConst=fpsRequire("client.slua.umg.NewSetting.GraphicsNew.GraphicConst")
-                    if type(GHU)=="table" and not GHU.Zakpubgskin_1 then
-                        rep(GHU,"Zakpubgskin_1",true)
-                        rep(GHU,"GetEffectiveQuality",function(targetQuality) return targetQuality end)
-                    end
-                    if type(LSG)=="table" and not LSG.Zakpubgskin_1 then
-                        rep(LSG,"Zakpubgskin_1",true)
-                        rep(LSG,"MountQualityPak",function(renderQuality)
-                            if renderQuality==ERQ.ULTRAHIGHDEFINITION then
-                                pcall(LSG.MountPakFile)
-                            else
-                                pcall(LSG.UnmountPakFile)
-                            end
-                        end)
-                    end
-                    local GSC_Quality=fpsRequire("client.slua.umg.NewSetting.GraphicsNew.Comps.GSC_Quality")
-                    local q_impl=GSC_Quality and rawget(GSC_Quality,"__inner_impl")
-                    if q_impl and not q_impl.Zakpubgskin_1 then
-                        rep(q_impl,"Zakpubgskin_1",true)
-                        rep(q_impl,"OnClickQuality",function(self,quality)
-                            pcall(function()
-                                if _G.sound_config then self:PlayAudio(_G.sound_config.click_v1) end
-                            end)
-                            if type(GHU)~="table" or not GHU.CanChangeArtQuality or not GHU.CanChangeArtQuality(quality) then return end
-                            local function apply(bSave)
-                                if not slua.isValid(self.UIRoot) then return end
-                                GraphicSettingDB:UpdateSelectedQuality(quality)
-                                self:UpdateUI()
-                                if bSave then self:GetParentUI():SaveQualityAndFPS() end
-                                self:GetParentUI():SetDirty(true)
-                            end
-                            if quality==ERQ.VERYSMOOTH then apply(false);return end
-                            local FPSLevel=GraphicSettingDB:GetUIData(GraphicSettingDB.SelectedFPS)
-                            if ((quality==ERQ.HIGHDEFINITIONPLUS or quality==ERQ.ULTRAHIGHDEFINITION or quality==ERQ.HIGHDEFINITION)
-                                and FPSLevel==GraphicConst.FPSLevelDef.FPS60)
-                                or FPSLevel>=GraphicConst.FPSLevelDef.FPS90 then
-                                self:ChangeQualityAndFPSConfirm(function() apply(true) end)
-                            else
-                                apply(false)
-                            end
-                        end)
-                        local old_UD=q_impl.UpdateDownload
-                        rep(q_impl,"UpdateDownload",function(self,...)
-                            if old_UD then pcall(old_UD,self,...) end
-                            pcall(function()
-                                local gi=slua_GameFrontendHUD:GetGameInstance()
-                                if not gi or gi:GetDeviceMaxSupportLevel()>=ERQ.ULTRAHIGHDEFINITION then return end
-                                if not GameStatus.IsInLobbyOrMainCity() then return end
-                                local PufferConst=fpsRequire("client.slua.logic.download.puffer_const")
-                                local cdh=fpsRequire("client.slua.common.common_download_handler")
-                                cdh.CreateDownloadUIReturnUIBase(
-                                    PufferConst.ENUM_DownloadType.RES,
-                                    {"res_baltichd"},
-                                    self,self.UIRoot.Panel_SuperHigh,
-                                    {showProgress=true,pos=FVector2D(6,-6),size=20})
-                            end)
-                        end)
-                    end
-                    local GSC_HDR=fpsRequire("client.slua.umg.NewSetting.GraphicsNew.Comps.GSC_HDR_Item")
-                    local h_impl=GSC_HDR and rawget(GSC_HDR,"__inner_impl")
-                    if h_impl and not h_impl.Zakpubgskin_1 then
-                        rep(h_impl,"Zakpubgskin_1",true)
-                        rep(h_impl,"trySetQuality",function(self,quality,toggleIndex,isFight)
-                            if type(GHU)~="table" or not GHU.CanChangeArtQuality or not GHU.CanChangeArtQuality(quality) then return end
-                            local function inner()
-                                if isFight then self.curSelectedQuality_Fight=quality
-                                else self.curSelectedQuality=quality end
-                                self:UpdateHDRQualityAndFPS(quality,isFight)
-                                self:switchToggle(toggleIndex,isFight)
-                                self:GetParentUI():SetDirty(true)
-                            end
-                            if isFight and (quality==ERQ.HIGHDEFINITIONPLUS or quality==ERQ.ULTRAHIGHDEFINITION) then
-                                local CommonMsgBoxMgr=fpsRequire("client.slua.logic.common.logic_common_msg_box")
-                                local LU=_G.LocUtil
-                                if CommonMsgBoxMgr and type(CommonMsgBoxMgr.Show)=="function" then
-                                    CommonMsgBoxMgr.Show(2,
-                                        LU and LU.GetLocalizeResStr(101001) or "",
-                                        LU and LU.GetLocalizeResStr(200000455) or "",
-                                        inner)
-                                else
-                                    inner()
-                                end
-                            else
-                                inner()
-                            end
-                        end)
-                    end
-                end)
                 if #undo==0 then return false end
                 FPSUnlock.Patched=true
                 if type(_G.Zakpubgskin)=="table" then _G.Zakpubgskin.GraphicsUnlocked=true end
                 return true
-            end
-            function FPSUnlock.EnsurePak()
-                if FPSUnlock.UltraPakRequested then return end
-                local ERQ=fpsImport("ERenderQuality")
-                pcall(function()
-                    local cfg=fpsUserSettings()
-                    if not cfg or not ERQ or (cfg.BattleRenderQuality~=ERQ.ULTRAHIGHDEFINITION
-                        and cfg.LobbyRenderQuality~=ERQ.ULTRAHIGHDEFINITION) then return end
-                    local PufferConst=fpsRequire("client.slua.logic.download.puffer_const")
-                    local PM=fpsRequire("client.slua.logic.download.puffer.puffer_manager")
-                    if not PufferConst or not PM then return end
-                    local st=PM.GetState(PufferConst.ENUM_DownloadType.RES,{"res_baltichd"})
-                    if st==PufferConst.ENUM_DownloadState.Done then
-                        FPSUnlock.UltraPakRequested=true
-                        return
-                    end
-                    FPSUnlock.UltraPakRequested=true
-                    PM.Download(PufferConst.ENUM_DownloadType.RES,{"res_baltichd"},"ZakpubgskinUltraHD",function() end)
-                end)
             end
             function FPSUnlock.Enforce()
                 local hud=slua_GameFrontendHUD
@@ -6476,7 +6364,6 @@ local function startBaselineHacks()
                 if not FPSUnlock.Patched then FPSUnlock.Install() end
                 if _G.Zakpubgskin_ then _G.Zakpubgskin_.UnlockFPS=true end
                 FPSUnlock.Enforce()
-                FPSUnlock.EnsurePak()
             end
             F.SetUnlockFPS=function(enabled)
                 local on=(enabled==true or enabled==1 or enabled=="1")
@@ -9290,11 +9177,17 @@ local function startBaselineHacks()
             end
             F.AuthLocked=false
             if F.FPS and (settings.UnlockFPS or F.FPS.Active or F.FPS.Patched) then
-                local clock=os.clock()
-                if clock-(F.FPS.LastEnforce or -999)>=2 or clock<(F.FPS.LastEnforce or 0) then
-                    F.FPS.LastEnforce=clock
-                    checked(F.FPS.Step,"FPS.Unlock")
-                end
+                checked(function()
+                    local fpsNow=now
+                    if type(fpsNow)~="number" or fpsNow~=fpsNow then
+                        fpsNow=(F.Now and F.Now()) or 0
+                    end
+                    local last=F.FPS.LastEnforce or -999
+                    if fpsNow-last>=2 or fpsNow<last then
+                        F.FPS.LastEnforce=fpsNow
+                        F.FPS.Step()
+                    end
+                end,"FPS.Unlock")
             end
             local world=g_vipserver_ESPWorld()
             local pc=g_vipserver_ESPGetController()
