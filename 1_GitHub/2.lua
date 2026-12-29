@@ -1421,7 +1421,7 @@ local function startBaselineHacks()
             end
             return Core
         end)()
-        local UI={Version="LunarUI.V11.VaultConsole.4"}
+        local UI={Version="LunarUI.V12.PurplePortal.1"}
         local function member(o,k)
             if o==nil then return nil end
             local ok,v=pcall(function() return o[k] end);if ok then return v end
@@ -1479,9 +1479,13 @@ local function startBaselineHacks()
             if not d then return end
             d.Visible=false
             if d.Event and d.Handle~=nil then pcall(function() d.Event:Remove(d.Handle) end) end
+            if d.PasteEvent and d.PasteHandle~=nil then pcall(function() d.PasteEvent:Remove(d.PasteHandle) end) end
+            if d.ClearEvent and d.ClearHandle~=nil then pcall(function() d.ClearEvent:Remove(d.ClearHandle) end) end
             if valid(d.Container) then pcall(function() d.Container:RemoveFromParent() end) end
             d.Submit=nil;d.Event=nil;d.Handle=nil;d.Container=nil;d.Parent=nil
+            d.PasteEvent=nil;d.PasteHandle=nil;d.ClearEvent=nil;d.ClearHandle=nil
             d.Input=nil;d.Button=nil;d.Status=nil;d.Title=nil;d.Detail=nil;d.Hint=nil;d.Design=nil;d.Cache=nil
+            d.Paste=nil;d.Clear=nil
             d.KeyTime=nil;d.Devices=nil;d.KeyTimeText=nil;d.DevicesText=nil
         end
         function UI.Build(kind,key,status,submit)
@@ -1490,8 +1494,8 @@ local function startBaselineHacks()
             local passive=enums and enums.SelfHitTestInvisible
             if not enums or enums.Visible==nil or passive==nil then return nil,"UI_ENUM_UNAVAILABLE" end
             local welcome=kind=="welcome"
-            local W,H=welcome and 620 or 560,welcome and 280 or 268
-            local scale=welcome and 0.78 or 1
+            local W,H=580,welcome and 470 or 660
+            local scale=1
             pcall(function()
                 local v=p:GetCachedGeometry():GetLocalSize()
                 if v.X>24 and v.Y>24 then scale=math.min(scale,(v.X-24)/W,(v.Y-24)/H) end
@@ -1619,6 +1623,15 @@ local function startBaselineHacks()
                     w:SetRenderTransformPivot(vector(.5,.5));w:SetRenderAngle(45)
                     return w
                 end
+                local function circle(cx,cy,r,c,z,opacity)
+                    local rows=math.max(6,math.min(12,math.floor(r)))
+                    local step=(2*r)/rows
+                    for i=0,rows-1 do
+                        local dy=-r+(i+.5)*step
+                        local half=math.sqrt(math.max(0,r*r-dy*dy))
+                        rect(cx-half,cy+dy-step/2,half*2,step+.45,c,z,opacity or 1)
+                    end
+                end
                 local slate=import("SlateColor")
                 local fontObject
                 if slua and type(slua.loadObject)=="function" then
@@ -1642,93 +1655,62 @@ local function startBaselineHacks()
                     pcall(function()w:SetShadowOffset(vector(0,0));w:SetShadowColorAndOpacity(color(0,0,0,0))end)
                     pcall(function() w:SetAutoWrapText(true) end)
                 end
-                local function text(value,x,y,ww,hh,size,c,z,bold,center,dynamic)
+                local function text(value,x,y,ww,hh,size,c,z,bold,center,dynamic,right)
                     local w=make("TextBlock",d.Container);w:SetText(value);style(w,size,c,bold)
                     visibility(w,passive);add(w,x,y,ww,hh,z,dynamic)
-                    if center then pcall(function() w:SetJustification(1) end) end
+                    if center then pcall(function() w:SetJustification(1) end)
+                    elseif right then pcall(function() w:SetJustification(2) end) end
                     return w
                 end
-                local frame={{74,48,18},{226,174,70},{58,36,12}}
-                local bright={{255,224,150},{255,244,214},{190,130,42}}
-                local edge={{28,18,10},{62,40,18},{14,9,5}}
-                local body={{13,13,17},{8,8,12},{4,4,7}}
-                local header={{26,21,16},{15,12,10},{7,6,5}}
-                local gold={{96,58,16},{220,158,46},{74,42,10}}
-                local white=color(255,245,224)
-                local forest=color(232,178,74)
-                local burgundy=color(210,154,96)
-                local crimson=color(176,44,60)
-                local platinum=color(226,232,238)
-                panel(6,6,W-12,H-12,16,body,2,24,.88)
-                rail(16,0,W-32,5,frame,3,24)
-                rail(16,H-5,W-32,5,frame,3,24)
-                rect(0,16,5,H-32,color(96,58,16),3)
-                rect(W-5,16,5,H-32,color(96,58,16),3)
-                rail(16,1,W-32,1,bright,3,24)
-                rail(16,H-2,W-32,1,edge,3,24)
-                panel(10,10,128,H-20,14,gold,4,16)
-                panel(13,13,122,H-26,12,header,5,24)
-                rect(13,13,122,2,color(176,44,60),6)
-                rect(20,24,3,58,color(220,158,46),6)
-                diamond(76,58,44,color(96,58,16),6)
-                diamond(76,58,34,color(220,158,46),7)
-                diamond(76,58,22,color(13,13,17),8)
-                diamond(76,58,10,color(176,44,60),9)
-                line(76,58,76,70,1.4,color(255,224,150),9)
-                rect(73,57,6,4,color(255,224,150),9)
-                text("ZakPubgSkin",18,104,112,16,9,burgundy,7,true,true)
-                for i=1,3 do
-                    local y=138+(i-1)*22
-                    rect(26,y,5,5,i==1 and color(232,178,74) or color(96,58,16),6)
-                    if i<3 then rect(28,y+6,1,15,color(96,58,16),6) end
-                end
-                text("LICENSE",18,H-58,112,16,10,platinum,7,true,true)
-                text("CONSOLE",18,H-42,112,16,9,burgundy,7,true,true)
-                panel(146,10,W-156,H-20,12,gold,4,16)
-                panel(149,13,W-162,H-26,10,body,5,24)
-                rect(149,13,W-162,2,color(220,158,46),6)
-                if welcome then
-                    text("SESSION VERIFIED",166,28,190,18,10,forest,7,true,false)
-                    text("ZakPubgSkin PREMIUM",W-180,28,154,18,10,burgundy,7,true,true)
-                    d.Title=text("ACCESS GRANTED",166,48,W-192,34,24,white,7,true,false)
-                    line(166,84,W-26,84,1,color(220,158,46),7)
-                    diamond(W-34,84,7,color(176,44,60),7)
-                    pill(166,100,W-192,48,{{96,58,16},{220,158,46},{74,42,10}},4,16)
-                    rect(170,104,3,40,platinum,6)
-                    line(184,120,194,130,2,color(255,224,150),8)
-                    line(194,130,216,106,2,color(255,224,150),8)
-                    d.Detail=text("NO KILL LIMIT",226,108,W-280,32,22,white,7,true,false)
-                    d.KeyTime=text("KEY TIME : --:--:--",166,154,W-192,20,13,forest,7,true,false)
-                    d.Devices=text("DEVICES : --/--",166,175,W-192,18,12,platinum,7,true,false)
-                    d.Hint=text("PLAY SMART LIKE A PRO",166,196,W-192,16,11,forest,7,true,false)
-                else
-                    text("PREMIUM ACCESS PORTAL",166,28,210,18,10,forest,7,true,false)
-                    text("ZakPubgSkin",W-150,28,124,20,10,platinum,7,true,true)
-                    d.Title=text("VERIFY YOUR LICENSE",166,48,W-192,30,21,white,7,true,false)
-                    line(166,82,W-26,82,1,color(220,158,46),7)
-                    diamond(W-34,82,7,color(176,44,60),7)
-                    text("LICENSE KEY",166,96,120,16,10,burgundy,7,true,false)
-                    pill(162,114,W-176,42,gold,4,16)
-                    pill(165,117,W-182,36,header,5,16)
-                    rail(174,117,W-200,1,bright,6,16)
-                    rail(174,152,W-200,1,edge,6,16)
-                    rect(169,123,2,24,color(220,158,46),6)
+                local edge={{116,68,220},{74,42,156},{40,24,92}}
+                local body={{34,17,72},{20,11,48},{11,7,30}}
+                local dark={{18,10,42},{12,8,32},{8,5,22}}
+                local inputDark={{13,8,34},{9,6,26},{6,4,18}}
+                local accent={{132,72,242},{184,112,255},{108,56,224}}
+                local bright={{154,88,255},{202,138,255},{126,68,244}}
+                local purpleLine={{124,72,224},{86,50,178},{56,34,132}}
+                local white=color(247,242,255)
+                local soft=color(207,194,236)
+                local muted=color(156,138,198)
+                local violet=color(184,120,255)
+                local violetBright=color(206,158,255)
+                local lineColor=color(88,58,168)
+                local panelLine=color(68,44,132)
+                panel(1,1,W-2,H-2,22,edge,1,10,.98)
+                panel(3,3,W-6,H-6,21,body,2,10,.98)
+                rail(30,4,W-60,2,{{150,96,255},{104,62,202},{72,44,150}},3,6)
+                rail(W-12,34,3,H-68,{{92,56,182},{66,40,138},{42,26,92}},3,6)
+                rail(9,34,3,H-68,{{76,44,158},{58,34,124},{38,22,86}},3,6)
+                circle(62,66,26,color(86,44,190),5,1)
+                circle(62,66,24,color(148,86,255),6,1)
+                circle(62,66,21,color(70,34,154),7,1)
+                text("Z",43,45,38,40,24,white,9,true,true)
+                text("ZakPubgSkin",102,39,270,36,25,white,9,true,false)
+                text("@Zakarya_OP",103,78,230,20,12,violet,8,true,false)
+                text("PREMIUM",W-172,51,88,20,11,violetBright,9,true,true)
+                pill(W-60,38,34,34,edge,5,6)
+                pill(W-58,40,30,30,{{23,13,50},{15,9,36},{10,6,26}},6,6)
+                text("×",W-60,42,34,24,14,white,9,true,true)
+                line(34,122,W-34,122,1,lineColor,5)
+                if not welcome then
+                    text("License Key",42,139,230,24,15,white,9,true,false)
+                    circle(W-124,151,3,violet,8,1)
+                    text("Secure",W-116,141,74,20,12,violet,9,true,false)
+                    pill(40,168,376,50,edge,4,8)
+                    pill(42,170,372,46,inputDark,5,8)
+                    rail(54,171,346,1,{{72,44,142},{52,32,108},{36,22,80}},6,6)
+                    rect(54,182,2,22,color(174,112,255),7)
                     d.Input=make("EditableTextBox",d.Container)
                     if type(key)=="string" and key~="" then d.Input:SetText(key) else d.Input:SetText("") end
-                    local fg=color(255,255,255,1);local bg=color(0,0,0,1)
-                    pcall(function()
-                        if type(d.Input.SetIsPassword)=="function" then d.Input:SetIsPassword(true) end
-                        d.Input.IsPassword=true
-                        if type(d.Input.SetPasswordChar)=="function" then d.Input:SetPasswordChar(" ") end
-                        d.Input.PasswordChar=" "
-                    end)
+                    local fg=color(240,232,255,1);local bg=color(0,0,0,0)
+                    pcall(function() d.Input.IsPassword=false end)
                     local inputStyle=member(d.Input,"WidgetStyle")
                     if inputStyle then
                         if type(inputStyle)=="table" then local copy={};for k,v in pairs(inputStyle) do copy[k]=v end;inputStyle=copy end
                         local inputFont=member(inputStyle,"Font")
                         if inputFont then
                             if type(inputFont)=="table" then local copy={};for k,v in pairs(inputFont) do copy[k]=v end;inputFont=copy end
-                            inputFont.Size=17
+                            inputFont.Size=15
                             if fontObject then inputFont.FontObject=fontObject;inputFont.TypefaceFontName="Regular" end
                             inputStyle.Font=inputFont
                         end
@@ -1745,35 +1727,150 @@ local function startBaselineHacks()
                         local inputFont=member(d.Input,"Font")
                         if inputFont then
                             if type(inputFont)=="table" then local copy={};for k,v in pairs(inputFont) do copy[k]=v end;inputFont=copy end
-                            inputFont.Size=17;d.Input.Font=inputFont
+                            inputFont.Size=15;d.Input.Font=inputFont
                         end
                         d.Input.ForegroundColor=fg;d.Input.BackgroundColor=bg
                     end
                     local setForeground=member(d.Input,"SetForegroundColor")
                     if type(setForeground)=="function" then setForeground(d.Input,fg) end
-                    pcall(function() d.Input:SetHintText("Paste your key — it stays hidden") end)
-                    visibility(d.Input,enums.Visible);add(d.Input,172,120,W-196,30,8,true)
-                    d.Hint=text("Key is hidden on this device",166,160,W-192,16,10,burgundy,7,true,false)
-                    pill(166,182,W-192,26,gold,4,16)
-                    pill(169,185,W-198,20,header,5,16)
-                    rect(174,189,4,12,color(176,44,60),6)
-                    d.Status=text(status or "Paste your key to continue",186,184,W-214,20,12,white,8,true,false)
+                    pcall(function() d.Input:SetHintText("Enter your license key") end)
+                    visibility(d.Input,enums.Visible);add(d.Input,62,177,320,32,9,true)
+                    line(390,187,404,201,1.5,color(166,146,214),8)
+                    line(404,187,390,201,1.5,color(166,146,214),8)
+                    local clear=make("Button",d.Container);d.Clear=clear
+                    pcall(function() clear:SetBackgroundColor(color(255,255,255,0)) end)
+                    visibility(clear,enums.Visible);add(clear,384,174,26,38,10,true)
+                    local paste=make("Button",d.Container);d.Paste=paste
+                    pill(426,168,112,50,edge,4,6)
+                    pill(428,170,108,46,bright,5,6)
+                    rail(440,173,84,1,{{220,190,255},{186,130,255},{154,94,246}},6,6)
+                    pcall(function() paste:SetBackgroundColor(color(255,255,255,0)) end)
+                    visibility(paste,enums.Visible);add(paste,428,170,108,46,10,true)
+                    local pasteLabel=make("TextBlock",paste);pasteLabel:SetText("PASTE");style(pasteLabel,13,white,true);visibility(pasteLabel,passive)
+                    local pasteSlot=paste:AddChild(pasteLabel)
+                    pcall(function() pasteSlot:SetHorizontalAlignment(2);pasteSlot:SetVerticalAlignment(2) end)
+                    local function clipboardText()
+                        local names={"GetClipboardText","ClipboardPaste","GetClipboard","PasteFromClipboard"}
+                        local targets={Client,slua,CGame}
+                        for i=1,#targets do
+                            local target=targets[i]
+                            if target~=nil then
+                                for j=1,#names do
+                                    local fn=member(target,names[j])
+                                    if type(fn)=="function" then
+                                        local ok,value=pcall(fn,target)
+                                        if ok and type(value)=="string" and value:match("%S") then return value end
+                                        local ok2,value2=pcall(fn)
+                                        if ok2 and type(value2)=="string" and value2:match("%S") then return value2 end
+                                    end
+                                end
+                            end
+                        end
+                        if type(_G)=="table" then
+                            for _,name in ipairs({"GetClipboardText","ClipboardPaste","GetClipboard"}) do
+                                local fn=rawget(_G,name)
+                                if type(fn)=="function" then
+                                    local ok,value=pcall(fn)
+                                    if ok and type(value)=="string" and value:match("%S") then return value end
+                                end
+                            end
+                        end
+                        return nil
+                    end
+                    local function setStatus(textValue)
+                        if d.Status then
+                            pcall(function() d.Status:SetText(textValue) end)
+                            d.StatusText=textValue
+                        end
+                    end
+                    d.ClearEvent=clear.OnClicked
+                    d.ClearHandle=d.ClearEvent:Add(function()
+                        if not d.Visible or d.Busy then return end
+                        if d.Input then pcall(function() d.Input:SetText("") end) end
+                        setStatus("Enter your license key")
+                    end)
+                    d.PasteEvent=paste.OnClicked
+                    d.PasteHandle=d.PasteEvent:Add(function()
+                        if not d.Visible or d.Busy then return end
+                        local value=clipboardText()
+                        if not value and d.Input then
+                            local pasteFn=member(d.Input,"Paste")
+                            if type(pasteFn)=="function" then pcall(pasteFn,d.Input) end
+                            local okGet,current=pcall(function() return d.Input:GetText() end)
+                            if okGet and type(current)=="string" and current:match("%S") then value=current end
+                        end
+                        if type(value)=="string" then
+                            value=value:match("^%s*(.-)%s*$") or ""
+                            value=value:gsub("%s+","")
+                            if #value>0 and #value<=512 then
+                                if d.Input then pcall(function() d.Input:SetText(value) end) end
+                                setStatus("Key pasted. Tap SIGN IN.")
+                                return
+                            end
+                        end
+                        setStatus("Clipboard empty — paste manually")
+                    end)
+                    local pillY=308
+                    local pillW=158
+                    local pillXs={42,211,380}
+                    local pillLabels={"SAFE","INSTANT","SUPPORT"}
+                    for i=1,3 do
+                        local x=pillXs[i]
+                        pill(x,pillY,pillW,38,purpleLine,4,6)
+                        pill(x+1,pillY+1,pillW-2,36,dark,5,6)
+                        if i==1 then
+                            diamond(x+47,pillY+19,9,violet,7)
+                        elseif i==2 then
+                            line(x+41,pillY+11,x+46,pillY+18,1.7,violet,7)
+                            line(x+46,pillY+18,x+42,pillY+19,1.5,violet,7)
+                            line(x+42,pillY+19,x+47,pillY+27,1.7,violet,7)
+                        else
+                            circle(x+45,pillY+19,6,violet,6,1)
+                            circle(x+45,pillY+19,4,color(20,12,44),7,1)
+                            line(x+45,pillY+19,x+45,pillY+16,1.1,violetBright,8)
+                            line(x+45,pillY+19,x+48,pillY+21,1.1,violetBright,8)
+                        end
+                        text(pillLabels[i],x+56,pillY+9,pillW-64,20,11,white,9,true,false)
+                    end
+                    pill(40,230,500,62,edge,4,10)
+                    pill(42,232,496,58,{{18,11,40},{13,8,32},{9,6,24}},5,10)
+                    d.Status=text(status or "Paste your key to continue",64,248,448,28,15,white,9,true,false,true)
+                else
+                    text("SESSION VERIFIED",42,140,280,20,11,violet,9,true,false)
+                    d.Title=text("ACCESS GRANTED",42,162,W-84,40,26,white,9,true,false)
+                    d.Detail=text("PREMIUM ACTIVE  •  NO KILL LIMIT",42,207,W-84,20,11,soft,8,true,false)
+                    pill(40,238,500,66,edge,4,10)
+                    pill(42,240,496,62,dark,5,10)
+                    rail(56,241,468,1,{{82,52,162},{58,36,120},{40,24,86}},6,6)
+                    circle(72,271,11,color(118,66,224),6,1)
+                    circle(72,271,8,color(34,18,72),7,1)
+                    line(72,271,72,266,1.4,violetBright,8)
+                    line(72,271,76,273,1.4,violetBright,8)
+                    d.KeyTime=text("KEY EXPIRY : --:--:--",96,256,420,30,18,white,9,true,false,true)
+                    d.Devices=text("DEVICES : --/--",44,316,220,22,12,soft,8,true,false,true)
+                    d.Hint=text("PLAY SMART LIKE A PRO",276,316,W-320,22,11,violet,8,true,true)
                 end
                 local button=make("Button",d.Container);d.Button=button
-                local by=welcome and 222 or 218;local bh=32
-                local bx=166;local bw=W-192
-                pill(bx-2,by-2,bw+4,bh+4,frame,4,16)
-                pill(bx,by,bw,bh,{{96,58,16},{220,158,46},{74,42,10}},5,16)
-                rail(bx+14,by+3,bw-28,1,bright,6,16)
-                rect(bx+6,by+8,3,bh-16,color(176,44,60),6)
+                local by=welcome and 356 or 364;local bh=64
+                local bx=42;local bw=W-84
+                pill(bx-2,by-2,bw+4,bh+4,purpleLine,4,10)
+                pill(bx,by,bw,bh,bright,5,10)
+                rail(bx+22,by+3,bw-44,2,{{226,198,255},{190,134,255},{150,92,246}},6,6)
                 pcall(function() button:SetBackgroundColor(color(255,255,255,0)) end)
                 visibility(button,enums.Visible)
                 local label=make("TextBlock",button)
-                label:SetText(welcome and "CONTINUE  →" or "VERIFY & CONTINUE  →")
-                style(label,15,white,true);visibility(label,passive)
+                label:SetText(welcome and "CONTINUE  →" or "SIGN IN")
+                style(label,19,white,true);visibility(label,passive)
                 local labelSlot=button:AddChild(label)
                 pcall(function() labelSlot:SetHorizontalAlignment(2);labelSlot:SetVerticalAlignment(2) end)
-                add(button,bx,by,bw,bh,9,true)
+                add(button,bx,by,bw,bh,10,true)
+                if not welcome then
+                    line(34,552,W-34,552,1,panelLine,5)
+                    text("ZakPubgSkin",42,580,96,20,11,soft,8,true,false)
+                    circle(148,590,2,violet,8,1)
+                    text("@Zakarya_OP",158,580,140,20,11,violet,8,true,false)
+                    text("Get Key >",W-144,580,102,20,11,violet,8,true,true)
+                end
                 d.Event=button.OnClicked
                 d.Handle=d.Event:Add(function()
                     if not d.Visible or d.Busy then return end
@@ -2127,7 +2224,7 @@ local function startBaselineHacks()
                 end
                 if not state then return end
                 local target=tonumber(state.expiresAt) or tonumber(state.sessionExpiresAt)
-                local timeText="KEY TIME : "..(target and formatRemaining(target-os.time()) or "--:--:--")
+                local timeText="KEY EXPIRY : "..(target and formatRemaining(target-os.time()) or "--:--:--")
                 if d.KeyTime and d.KeyTimeText~=timeText then
                     local ok=pcall(function() d.KeyTime:SetText(timeText) end)
                     if ok then d.KeyTimeText=timeText end
@@ -2277,6 +2374,8 @@ local function startBaselineHacks()
         end
     end
     do
+        -- The old on-screen "KEY EXPIRY" overlay is intentionally disabled.
+        -- Expiry is now shown inside the post-login welcome popup only.
         local previous = _G.g_vipserver_OverlayRuntime
         local function dropParts(parts, fallback)
             local removed = false
@@ -2297,330 +2396,12 @@ local function startBaselineHacks()
             dropParts(previous.NameIconParts, previous.NameIcon)
             dropParts(previous.ExpiryIconParts, previous.ExpiryIcon)
         end
-        local O = {Clock = nil, Container = nil, Canvas = nil, ExpiryText = nil, ExpirySlot = nil, ExpiryIcon = nil, ExpiryIconParts = nil, LastExpiryText = nil}
+        local O = {Disabled = true}
         _G.g_vipserver_OverlayRuntime = O
         _G.__VIPOverlayToken = O
-        local function member(object, key)
-            if object == nil then return nil end
-            local ok, value = pcall(function() return object[key] end)
-            if ok then return value end
-            return nil
-        end
-        local function valid(object)
-            if object == nil then return false end
-            if slua and type(slua.isValid) == "function" then
-                local ok, value = pcall(slua.isValid, object)
-                return ok and value == true
-            end
-            return false
-        end
-        local vectorClass = rawget(_G, "FVector2D")
-        if vectorClass == nil then pcall(function() vectorClass = import("Vector2D") end) end
-        local colorClass = rawget(_G, "FLinearColor")
-        if colorClass == nil then pcall(function() colorClass = import("LinearColor") end) end
-        local function vector(x, y)
-            if vectorClass == nil then return nil end
-            local ok, v = pcall(vectorClass, x, y)
-            if ok then return v end
-            return nil
-        end
-        local function linear(r, g, b, a)
-            local function channel(v)
-                v = v / 255
-                if v <= 0.04045 then return v / 12.92 end
-                return ((v + 0.055) / 1.055) ^ 2.4
-            end
-            if colorClass == nil then return nil end
-            local ok, c = pcall(colorClass, channel(r), channel(g), channel(b), a or 1)
-            if ok then return c end
-            return nil
-        end
-        local function setVisibility(widget, visibility)
-            if widget == nil or visibility == nil then return end
-            local fn = member(widget, "SetWidgetVisibility") or member(widget, "SetVisibility")
-            if type(fn) == "function" then pcall(fn, widget, visibility) end
-        end
-        local function destroyOverlay()
-            if O.ExpiryText then pcall(function() O.ExpiryText:RemoveFromParent() end) end
-            dropParts(O.ExpiryIconParts, O.ExpiryIcon)
-            if O.Container then pcall(function() O.Container:RemoveFromParent() end) end
-            O.Container = nil; O.Canvas = nil; O.ExpiryText = nil
-            O.ExpirySlot = nil
-            O.ExpiryIcon = nil
-            O.ExpiryIconParts = nil
-            O.LastExpiryText = nil
-        end
-        local canvasTool = nil
-        local function getCanvas()
-            local tool = canvasTool
-            if not tool then
-                local ok, t = pcall(require, "GameLua.Mod.BaseMod.Common.UI.InGameUITools")
-                if ok and type(member(t, "GetMainControlBaseUI")) == "function" then tool = t end
-                if not tool then
-                    for _, path in ipairs({
-                        "GameLua.Mod.BaseMod.Common.UI.InGameUITools",
-                        "GameLua.Mod.BaseMod.Client.UI.InGameUITools",
-                        "GameLua.Mod.D350.Client.UI.InGameUITools",
-                        "GameLua.Mod.PlanPH.Client.UI.InGameUITools"
-                    }) do
-                        local okt, tt = pcall(require, path)
-                        if okt and type(member(tt, "GetMainControlBaseUI")) == "function" then tool = tt; break end
-                    end
-                end
-                if tool then canvasTool = tool end
-            end
-            if not tool then return nil end
-            local found, root = pcall(tool.GetMainControlBaseUI)
-            if not found or not valid(root) then return nil end
-            local p = member(root, "CanvasPanel_0")
-            if not valid(p) then p = member(root, "CanvasPanel_42") end
-            if not valid(p) then
-                local okNames, names = pcall(function() return root:GetChildNames() end)
-                if okNames and type(names) == "table" then
-                    for _, name in ipairs(names) do
-                        if tostring(name):lower():find("canvas") then
-                            local candidate = member(root, name)
-                            if valid(candidate) then p = candidate; break end
-                        end
-                    end
-                end
-            end
-            if valid(p) then return p end
-            return nil
-        end
-        local ICON_SIZE = 20
-        local ICON_X = 18
-        local TEXT_X = ICON_X + ICON_SIZE + 6
-        local function make(class, outer)
-            local w
-            local ok = pcall(function()
-                if CGame == nil then return end
-                w = CGame:NewObjectFromPath("/Script/UMG." .. class, outer)
-            end)
-            if ok and valid(w) then return w end
-            return nil
-        end
-        local function buildOverlay()
-            local canvas = getCanvas()
-            if not valid(canvas) then return false end
-            local enums = nil
-            if UEnums ~= nil then
-                local eok, value = pcall(function() return UEnums.ESlateVisibility end)
-                if eok and value ~= nil then enums = value end
-            end
-            local passive = nil
-            if enums ~= nil then
-                local pok, value = pcall(function() return enums.SelfHitTestInvisible end)
-                if pok then passive = value end
-            end
-            if passive == nil then
-                local iok, value = pcall(import, "ESlateVisibility")
-                if iok and value ~= nil then
-                    local pok, p = pcall(function() return value.SelfHitTestInvisible end)
-                    if pok and p ~= nil then enums = value; passive = p end
-                end
-            end
-            if passive == nil then return false end
-            local slate = nil
-            pcall(function() slate = import("SlateColor") end)
-            local fontObject = nil
-            if slua and type(slua.loadObject) == "function" then
-                local loaded, obj = pcall(slua.loadObject, "/Engine/EngineFonts/Roboto.Roboto")
-                if loaded and valid(obj) then fontObject = obj end
-            end
-            local expiry, expiryIcon = nil, nil
-            local expiryIconParts = {}
-            local built = false
-            local ok, err = pcall(function()
-                local function styleText(w, size, c, bold, outlineSize, shadowOffset)
-                    local font = member(w, "Font")
-                    if font ~= nil then
-                        if type(font) == "table" then
-                            local copy = {}; for k, v in pairs(font) do copy[k] = v end; font = copy
-                        end
-                        font.Size = size
-                        if fontObject then
-                            font.FontObject = fontObject
-                            font.TypefaceFontName = bold and "Bold" or "Regular"
-                        end
-                        if font.OutlineSettings ~= nil then
-                            local outline = font.OutlineSettings
-                            if type(outline) == "table" then
-                                local copy = {}; for k, v in pairs(outline) do copy[k] = v end; outline = copy
-                            end
-                            outline.OutlineSize = outlineSize or 0
-                            if (outlineSize or 0) > 0 then
-                                local oc = linear(0, 0, 0, 0.95)
-                                if oc ~= nil then pcall(function() outline.OutlineColor = oc end) end
-                            end
-                            font.OutlineSettings = outline
-                        end
-                        pcall(function() w:SetFont(font) end)
-                        pcall(function() w.Font = font end)
-                    end
-                    local colored = false
-                    if slate ~= nil and c ~= nil then
-                        local cok = pcall(function() w:SetColorAndOpacity(slate(c)); colored = true end)
-                        if not cok then colored = false end
-                    end
-                    if not colored and c ~= nil then pcall(function() w:SetColorAndOpacity(c) end) end
-                    local so = tonumber(shadowOffset) or 0
-                    local sc = linear(0, 0, 0, so > 0 and 0.9 or 0)
-                    pcall(function()
-                        if w.SetShadowOffset then w:SetShadowOffset(vector(so, so)) end
-                        if w.SetShadowColorAndOpacity and sc ~= nil then w:SetShadowColorAndOpacity(sc) end
-                    end)
-                    pcall(function() w:SetAutoWrapText(false) end)
-                end
-                local function iconShape(kind)
-                    return {
-                        { 5.0, 6.2, 8.8, 10.0, 1.6 },
-                        { 8.8, 10.0, 5.0, 13.8, 1.6 },
-                        { 5.0, 13.8, 1.2, 10.0, 1.6 },
-                        { 1.2, 10.0, 5.0, 6.2, 1.6 },
-                        { 8.7, 10.0, 18.2, 10.0, 1.8 },
-                        { 13.5, 10.0, 13.5, 14.0, 1.7 },
-                        { 17.2, 10.0, 17.2, 13.0, 1.7 },
-                    }, linear(255, 204, 40, 1)
-                end
-                local function iconStroke(ax, ay, bx, by, thickness, color, z, originX, originY, parts)
-                    local dx, dy = bx - ax, by - ay
-                    local len = math.sqrt(dx * dx + dy * dy)
-                    if len <= 0 then return nil end
-                    local angle
-                    if dx == 0 then
-                        angle = dy >= 0 and 90 or -90
-                    else
-                        angle = math.atan(dy / dx) * 180 / math.pi
-                        if dx < 0 then angle = angle + 180 end
-                    end
-                    local stroke = make("Border", canvas)
-                    if not stroke then return nil end
-                    if color ~= nil then pcall(function() stroke:SetBrushColor(color) end) end
-                    setVisibility(stroke, passive)
-                    pcall(function() stroke:SetRenderTransformPivot(vector(.5, .5)) end)
-                    pcall(function() stroke:SetRenderAngle(angle) end)
-                    local slot = canvas:AddChildToCanvas(stroke)
-                    if not slot then pcall(function() stroke:RemoveFromParent() end); return nil end
-                    slot:SetAutoSize(false)
-                    slot:SetSize(vector(len, thickness))
-                    slot:SetZOrder(z or 1)
-                    local anchors = slot:GetAnchors()
-                    if anchors ~= nil then
-                        anchors.Minimum = vector(0, 1)
-                        anchors.Maximum = vector(0, 1)
-                        slot:SetAnchors(anchors)
-                    end
-                    slot:SetAlignment(vector(0, 1))
-                    slot:SetPosition(vector(originX + (ax + bx - len) / 2,
-                    originY - ICON_SIZE + (ay + by) / 2 + thickness / 2))
-                    if parts ~= nil then parts[#parts + 1] = stroke end
-                    return stroke
-                end
-                local function drawIcon(kind, originX, originY, parts)
-                    local shape, mainColor = iconShape(kind)
-                    local shadowColor = linear(0, 0, 0, 0.95)
-                    for _, s in ipairs(shape) do
-                        iconStroke(s[1] + 0.9, s[2] + 0.9, s[3] + 0.9, s[4] + 0.9,
-                        (s[5] or 1.6) + 0.7, shadowColor, 9101, originX, originY, parts)
-                    end
-                    for _, s in ipairs(shape) do
-                        iconStroke(s[1], s[2], s[3], s[4], s[5] or 1.6, mainColor, 9102, originX, originY, parts)
-                    end
-                    return parts[1]
-                end
-                expiry = make("TextBlock", canvas)
-                if not expiry then error("OVERLAY_EXPIRY_FAILED") end
-                expiry:SetText("KEY EXPIRY : --:--:--")
-                styleText(expiry, 15, linear(178, 20, 28, 1), true, 1, 1.25)
-                setVisibility(expiry, passive)
-                pcall(function() if expiry.SetJustification then expiry:SetJustification(0) end end)
-                local expirySlot = canvas:AddChildToCanvas(expiry)
-                if not expirySlot then error("OVERLAY_EXPIRY_SLOT_FAILED") end
-                expirySlot:SetAutoSize(false)
-                expirySlot:SetSize(vector(380, 22))
-                expirySlot:SetZOrder(9100)
-                local expiryAnchors = expirySlot:GetAnchors()
-                expiryAnchors.Minimum = vector(0, 1)
-                expiryAnchors.Maximum = vector(0, 1)
-                expirySlot:SetAnchors(expiryAnchors)
-                expirySlot:SetAlignment(vector(0, 1))
-                expirySlot:SetPosition(vector(TEXT_X, -34))
-                expiryIcon = drawIcon("key", ICON_X, -35, expiryIconParts)
-                if not expiryIcon then error("OVERLAY_EXPIRY_ICON_FAILED") end
-                O.Container = nil; O.Canvas = canvas; O.ExpiryText = expiry
-                O.ExpirySlot = expirySlot
-                O.ExpiryIcon = expiryIcon
-                O.ExpiryIconParts = expiryIconParts
-                O.LastExpiryText = nil
-                built = true
-            end)
-            if not built or not ok then
-                pcall(function() if expiry then expiry:RemoveFromParent() end end)
-                for i = 1, #expiryIconParts do pcall(function() expiryIconParts[i]:RemoveFromParent() end) end
-                return false
-            end
-            return true
-        end
-        local function expiryTarget()
-            local target = nil
-            local login = _G.LunarLoginRuntime
-            local auth = login and login.Auth
-            if auth and type(auth.GetState) == "function" then
-                local ok, state = pcall(auth.GetState)
-                if ok and type(state) == "table" then
-                    target = tonumber(state.expiresAt) or tonumber(state.sessionExpiresAt) or tonumber(state.fixedExpiry)
-                end
-            end
-            if not target then
-                local session = rawget(_G, "__LunarLicenseSessionV7")
-                if type(session) == "table" then target = tonumber(session.expiresAt) end
-            end
-            return target
-        end
-        local function formatRemaining(seconds)
-            if seconds <= 0 then return "EXPIRED" end
-            seconds = math.floor(seconds)
-            local days = math.floor(seconds / 86400)
-            local hours = math.floor((seconds % 86400) / 3600)
-            local mins = math.floor((seconds % 3600) / 60)
-            local secs = seconds % 60
-            if days > 0 then
-                return string.format("%dd %02d:%02d:%02d", days, hours, mins, secs)
-            end
-            return string.format("%02d:%02d:%02d", hours, mins, secs)
-        end
         function _G.g_vipserver_OverlayTick()
             if _G.__VIPOverlayToken ~= O then return false end
-            local now = nil
-            pcall(function() if os and os.time then now = os.time() end end)
-            if type(now) ~= "number" then return false end
-            if O.Clock == now then return O.ExpiryText ~= nil end
-            O.Clock = now
-            local canvas = getCanvas()
-            local iconOK = type(O.ExpiryIconParts) == "table" and #O.ExpiryIconParts > 0
-            if iconOK then
-                for i = 1, #O.ExpiryIconParts do
-                    if not valid(O.ExpiryIconParts[i]) then iconOK = false; break end
-                end
-            end
-            local needsBuild = not valid(O.ExpiryText) or not iconOK
-            or (canvas ~= nil and O.Canvas ~= canvas) or O.Canvas == nil or not valid(O.Canvas)
-            if needsBuild then
-                if O.ExpiryText ~= nil or O.ExpiryIcon ~= nil or O.Container ~= nil then destroyOverlay() end
-                if not buildOverlay() then return false end
-            end
-            local target = expiryTarget()
-            local text = "KEY EXPIRY : --:--:--"
-            if type(target) == "number" then
-                local left = target - now
-                text = "KEY EXPIRY : " .. formatRemaining(left)
-            end
-            if O.LastExpiryText ~= text and valid(O.ExpiryText) then
-                local ok = pcall(function() O.ExpiryText:SetText(text) end)
-                if ok then O.LastExpiryText = text end
-            end
-            return true
+            return false
         end
     end
     local g_vipserver_EnsureHackMenu
