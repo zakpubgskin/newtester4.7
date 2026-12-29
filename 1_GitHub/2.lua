@@ -9176,7 +9176,7 @@ local function startBaselineHacks()
                 return
             end
             F.AuthLocked=false
-            if F.FPS and (settings.UnlockFPS or F.FPS.Active or F.FPS.Patched) then
+            if F.FPS and (F.Settings.UnlockFPS or F.FPS.Active or F.FPS.Patched) then
                 checked(function()
                     local fpsNow=now
                     if type(fpsNow)~="number" or fpsNow~=fpsNow then
