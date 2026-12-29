@@ -1421,7 +1421,7 @@ local function startBaselineHacks()
             end
             return Core
         end)()
-        local UI={Version="LunarUI.V12.PurplePortal.1"}
+        local UI={Version="LunarUI.V13.CompactPremium.1"}
         local function member(o,k)
             if o==nil then return nil end
             local ok,v=pcall(function() return o[k] end);if ok then return v end
@@ -1494,7 +1494,8 @@ local function startBaselineHacks()
             local passive=enums and enums.SelfHitTestInvisible
             if not enums or enums.Visible==nil or passive==nil then return nil,"UI_ENUM_UNAVAILABLE" end
             local welcome=kind=="welcome"
-            local W,H=580,welcome and 470 or 660
+            local W=460
+            local H=welcome and 330 or 440
             local scale=1
             pcall(function()
                 local v=p:GetCachedGeometry():GetLocalSize()
@@ -1592,7 +1593,7 @@ local function startBaselineHacks()
                     return color(a[1]+(b[1]-a[1])*u,a[2]+(b[2]-a[2])*u,a[3]+(b[3]-a[3])*u,opacity)
                 end
                 local function panel(x,y,ww,hh,cut,stops,z,columns,opacity)
-                    columns=math.min(columns,12)
+                    columns=math.min(columns,10)
                     for i=0,columns-1 do
                         local a=ww*i/columns;local b=ww*(i+1)/columns
                         local inset=math.max(0,cut-math.min(a,ww-b))
@@ -1600,10 +1601,10 @@ local function startBaselineHacks()
                     end
                 end
                 local function pill(x,y,ww,hh,stops,z,columns,opacity)
-                    panel(x,y,ww,hh,math.min(hh*0.5,16),stops,z,columns or 16,opacity or 1)
+                    panel(x,y,ww,hh,math.min(hh*0.5,12),stops,z,columns or 8,opacity or 1)
                 end
                 local function rail(x,y,ww,hh,stops,z,columns)
-                    columns=math.min(columns,12)
+                    columns=math.min(columns,8)
                     for i=0,columns-1 do
                         rect(x+ww*i/columns,y,ww/columns,hh,sample(stops,(i+.5)/columns),z)
                     end
@@ -1624,12 +1625,12 @@ local function startBaselineHacks()
                     return w
                 end
                 local function circle(cx,cy,r,c,z,opacity)
-                    local rows=math.max(6,math.min(12,math.floor(r)))
+                    local rows=math.max(6,math.min(10,math.floor(r)))
                     local step=(2*r)/rows
                     for i=0,rows-1 do
                         local dy=-r+(i+.5)*step
                         local half=math.sqrt(math.max(0,r*r-dy*dy))
-                        rect(cx-half,cy+dy-step/2,half*2,step+.45,c,z,opacity or 1)
+                        rect(cx-half,cy+dy-step/2,half*2,step+.4,c,z,opacity or 1)
                     end
                 end
                 local slate=import("SlateColor")
@@ -1662,47 +1663,44 @@ local function startBaselineHacks()
                     elseif right then pcall(function() w:SetJustification(2) end) end
                     return w
                 end
-                local edge={{116,68,220},{74,42,156},{40,24,92}}
-                local body={{34,17,72},{20,11,48},{11,7,30}}
-                local dark={{18,10,42},{12,8,32},{8,5,22}}
-                local inputDark={{13,8,34},{9,6,26},{6,4,18}}
-                local accent={{132,72,242},{184,112,255},{108,56,224}}
-                local bright={{154,88,255},{202,138,255},{126,68,244}}
-                local purpleLine={{124,72,224},{86,50,178},{56,34,132}}
-                local white=color(247,242,255)
-                local soft=color(207,194,236)
-                local muted=color(156,138,198)
-                local violet=color(184,120,255)
-                local violetBright=color(206,158,255)
-                local lineColor=color(88,58,168)
-                local panelLine=color(68,44,132)
-                panel(1,1,W-2,H-2,22,edge,1,10,.98)
-                panel(3,3,W-6,H-6,21,body,2,10,.98)
-                rail(30,4,W-60,2,{{150,96,255},{104,62,202},{72,44,150}},3,6)
-                rail(W-12,34,3,H-68,{{92,56,182},{66,40,138},{42,26,92}},3,6)
-                rail(9,34,3,H-68,{{76,44,158},{58,34,124},{38,22,86}},3,6)
-                circle(62,66,26,color(86,44,190),5,1)
-                circle(62,66,24,color(148,86,255),6,1)
-                circle(62,66,21,color(70,34,154),7,1)
-                text("Z",43,45,38,40,24,white,9,true,true)
-                text("ZakPubgSkin",102,39,270,36,25,white,9,true,false)
-                text("@Zakarya_OP",103,78,230,20,12,violet,8,true,false)
-                text("PREMIUM",W-172,51,88,20,11,violetBright,9,true,true)
-                pill(W-60,38,34,34,edge,5,6)
-                pill(W-58,40,30,30,{{23,13,50},{15,9,36},{10,6,26}},6,6)
-                text("×",W-60,42,34,24,14,white,9,true,true)
-                line(34,122,W-34,122,1,lineColor,5)
+                local edge={{78,50,154},{48,30,102},{24,15,60}}
+                local body={{19,12,42},{13,9,32},{8,6,22}}
+                local dark={{14,9,34},{10,7,27},{7,5,20}}
+                local inputDark={{9,6,24},{7,5,20},{5,4,16}}
+                local bright={{142,80,250},{190,124,255},{112,62,230}}
+                local purpleLine={{86,54,170},{60,38,126},{40,26,90}}
+                local white=color(246,242,255)
+                local soft=color(196,184,225)
+                local violet=color(176,118,255)
+                local violetBright=color(202,158,255)
+                local lineColor=color(72,48,134)
+                local panelLine=color(58,38,112)
+                panel(0,0,W,H,18,edge,1,8,.98)
+                panel(1.5,1.5,W-3,H-3,17,body,2,8,.99)
+                rail(16,3,W-32,1,{{130,84,220},{82,50,154},{56,36,104}},3,6)
+                circle(44,44,19,color(96,54,204),5,1)
+                circle(44,44,16,color(34,18,76),6,1)
+                text("Z",30,29,28,30,18,white,9,true,true)
+                text("ZakPubgSkin",74,26,220,28,20,white,9,true,false)
+                text("@Zakarya_OP",75,53,170,16,10,violet,8,true,false)
+                pill(W-152,32,72,20,purpleLine,4,6)
+                pill(W-151,33,70,18,dark,5,6)
+                text("PREMIUM",W-152,35,72,14,9,violetBright,9,true,true)
+                pill(W-44,30,28,28,purpleLine,4,6)
+                pill(W-43,31,26,26,dark,5,6)
+                text("×",W-44,33,28,20,12,soft,9,true,true)
+                line(28,84,W-28,84,1,lineColor,5)
                 if not welcome then
-                    text("License Key",42,139,230,24,15,white,9,true,false)
-                    circle(W-124,151,3,violet,8,1)
-                    text("Secure",W-116,141,74,20,12,violet,9,true,false)
-                    pill(40,168,376,50,edge,4,8)
-                    pill(42,170,372,46,inputDark,5,8)
-                    rail(54,171,346,1,{{72,44,142},{52,32,108},{36,22,80}},6,6)
-                    rect(54,182,2,22,color(174,112,255),7)
+                    text("License Key",28,96,190,20,13,white,9,true,false)
+                    circle(W-106,106,2.2,violet,8,1)
+                    text("Secure",W-99,97,71,18,11,violet,9,true,false)
+                    pill(26,118,304,44,purpleLine,4,8)
+                    pill(28,120,300,40,inputDark,5,8)
+                    rail(40,121,276,1,{{54,34,106},{40,25,82},{28,18,62}},6,6)
+                    rect(40,129,1.5,20,color(168,108,255),7)
                     d.Input=make("EditableTextBox",d.Container)
                     if type(key)=="string" and key~="" then d.Input:SetText(key) else d.Input:SetText("") end
-                    local fg=color(240,232,255,1);local bg=color(0,0,0,0)
+                    local fg=color(238,230,255,1);local bg=color(0,0,0,0)
                     pcall(function() d.Input.IsPassword=false end)
                     local inputStyle=member(d.Input,"WidgetStyle")
                     if inputStyle then
@@ -1710,7 +1708,7 @@ local function startBaselineHacks()
                         local inputFont=member(inputStyle,"Font")
                         if inputFont then
                             if type(inputFont)=="table" then local copy={};for k,v in pairs(inputFont) do copy[k]=v end;inputFont=copy end
-                            inputFont.Size=15
+                            inputFont.Size=13
                             if fontObject then inputFont.FontObject=fontObject;inputFont.TypefaceFontName="Regular" end
                             inputStyle.Font=inputFont
                         end
@@ -1727,26 +1725,26 @@ local function startBaselineHacks()
                         local inputFont=member(d.Input,"Font")
                         if inputFont then
                             if type(inputFont)=="table" then local copy={};for k,v in pairs(inputFont) do copy[k]=v end;inputFont=copy end
-                            inputFont.Size=15;d.Input.Font=inputFont
+                            inputFont.Size=13;d.Input.Font=inputFont
                         end
                         d.Input.ForegroundColor=fg;d.Input.BackgroundColor=bg
                     end
                     local setForeground=member(d.Input,"SetForegroundColor")
                     if type(setForeground)=="function" then setForeground(d.Input,fg) end
-                    pcall(function() d.Input:SetHintText("Enter your license key") end)
-                    visibility(d.Input,enums.Visible);add(d.Input,62,177,320,32,9,true)
-                    line(390,187,404,201,1.5,color(166,146,214),8)
-                    line(404,187,390,201,1.5,color(166,146,214),8)
+                    pcall(function() d.Input:SetHintText("Enter license key") end)
+                    visibility(d.Input,enums.Visible);add(d.Input,48,125,250,30,9,true)
+                    line(307,134,319,146,1.2,color(154,138,194),8)
+                    line(319,134,307,146,1.2,color(154,138,194),8)
                     local clear=make("Button",d.Container);d.Clear=clear
                     pcall(function() clear:SetBackgroundColor(color(255,255,255,0)) end)
-                    visibility(clear,enums.Visible);add(clear,384,174,26,38,10,true)
+                    visibility(clear,enums.Visible);add(clear,300,123,26,34,10,true)
                     local paste=make("Button",d.Container);d.Paste=paste
-                    pill(426,168,112,50,edge,4,6)
-                    pill(428,170,108,46,bright,5,6)
-                    rail(440,173,84,1,{{220,190,255},{186,130,255},{154,94,246}},6,6)
+                    pill(336,118,98,44,purpleLine,4,6)
+                    pill(338,120,94,40,bright,5,6)
+                    rail(350,123,70,1,{{220,190,255},{186,130,255},{154,94,246}},6,6)
                     pcall(function() paste:SetBackgroundColor(color(255,255,255,0)) end)
-                    visibility(paste,enums.Visible);add(paste,428,170,108,46,10,true)
-                    local pasteLabel=make("TextBlock",paste);pasteLabel:SetText("PASTE");style(pasteLabel,13,white,true);visibility(pasteLabel,passive)
+                    visibility(paste,enums.Visible);add(paste,338,120,94,40,10,true)
+                    local pasteLabel=make("TextBlock",paste);pasteLabel:SetText("PASTE");style(pasteLabel,11,white,true);visibility(pasteLabel,passive)
                     local pasteSlot=paste:AddChild(pasteLabel)
                     pcall(function() pasteSlot:SetHorizontalAlignment(2);pasteSlot:SetVerticalAlignment(2) end)
                     local function clipboardText()
@@ -1796,7 +1794,7 @@ local function startBaselineHacks()
                         if not value and d.Input then
                             local pasteFn=member(d.Input,"Paste")
                             if type(pasteFn)=="function" then pcall(pasteFn,d.Input) end
-                            local okGet,current=pcall(function() return d.Input:GetText() end)
+                            local okGet,current=pcall(function() d.Input:GetText() end)
                             if okGet and type(current)=="string" and current:match("%S") then value=current end
                         end
                         if type(value)=="string" then
@@ -1810,66 +1808,68 @@ local function startBaselineHacks()
                         end
                         setStatus("Clipboard empty — paste manually")
                     end)
-                    local pillY=308
-                    local pillW=158
-                    local pillXs={42,211,380}
+                    local pillY=230
+                    local pillW=130
+                    local pillXs={28,165,302}
                     local pillLabels={"SAFE","INSTANT","SUPPORT"}
                     for i=1,3 do
                         local x=pillXs[i]
-                        pill(x,pillY,pillW,38,purpleLine,4,6)
-                        pill(x+1,pillY+1,pillW-2,36,dark,5,6)
+                        pill(x,pillY,pillW,30,purpleLine,4,6)
+                        pill(x+1,pillY+1,pillW-2,28,dark,5,6)
                         if i==1 then
-                            diamond(x+47,pillY+19,9,violet,7)
+                            diamond(x+36,pillY+15,7,violet,7)
                         elseif i==2 then
-                            line(x+41,pillY+11,x+46,pillY+18,1.7,violet,7)
-                            line(x+46,pillY+18,x+42,pillY+19,1.5,violet,7)
-                            line(x+42,pillY+19,x+47,pillY+27,1.7,violet,7)
+                            line(x+32,pillY+9,x+36,pillY+14,1.4,violet,7)
+                            line(x+36,pillY+14,x+33,pillY+15,1.3,violet,7)
+                            line(x+33,pillY+15,x+37,pillY+21,1.4,violet,7)
                         else
-                            circle(x+45,pillY+19,6,violet,6,1)
-                            circle(x+45,pillY+19,4,color(20,12,44),7,1)
-                            line(x+45,pillY+19,x+45,pillY+16,1.1,violetBright,8)
-                            line(x+45,pillY+19,x+48,pillY+21,1.1,violetBright,8)
+                            circle(x+35,pillY+15,4.5,violet,6,1)
+                            circle(x+35,pillY+15,3,color(15,9,34),7,1)
+                            line(x+35,pillY+15,x+35,pillY+13,1,violetBright,8)
+                            line(x+35,pillY+15,x+37,pillY+16,1,violetBright,8)
                         end
-                        text(pillLabels[i],x+56,pillY+9,pillW-64,20,11,white,9,true,false)
+                        text(pillLabels[i],x+46,pillY+7,pillW-54,18,10,white,9,true,false)
                     end
-                    pill(40,230,500,62,edge,4,10)
-                    pill(42,232,496,58,{{18,11,40},{13,8,32},{9,6,24}},5,10)
-                    d.Status=text(status or "Paste your key to continue",64,248,448,28,15,white,9,true,false,true)
+                    pill(26,174,408,46,purpleLine,4,8)
+                    pill(28,176,404,42,dark,5,8)
+                    rail(42,177,376,1,{{48,32,96},{36,24,76},{26,18,58}},6,6)
+                    d.Status=text(status or "Paste your key to continue",44,188,372,22,13,white,9,true,false,true)
                 else
-                    text("SESSION VERIFIED",42,140,280,20,11,violet,9,true,false)
-                    d.Title=text("ACCESS GRANTED",42,162,W-84,40,26,white,9,true,false)
-                    d.Detail=text("PREMIUM ACTIVE  •  NO KILL LIMIT",42,207,W-84,20,11,soft,8,true,false)
-                    pill(40,238,500,66,edge,4,10)
-                    pill(42,240,496,62,dark,5,10)
-                    rail(56,241,468,1,{{82,52,162},{58,36,120},{40,24,86}},6,6)
-                    circle(72,271,11,color(118,66,224),6,1)
-                    circle(72,271,8,color(34,18,72),7,1)
-                    line(72,271,72,266,1.4,violetBright,8)
-                    line(72,271,76,273,1.4,violetBright,8)
-                    d.KeyTime=text("KEY EXPIRY : --:--:--",96,256,420,30,18,white,9,true,false,true)
-                    d.Devices=text("DEVICES : --/--",44,316,220,22,12,soft,8,true,false,true)
-                    d.Hint=text("PLAY SMART LIKE A PRO",276,316,W-320,22,11,violet,8,true,true)
+                    text("SESSION VERIFIED",28,96,220,16,9,violet,9,true,false)
+                    d.Title=text("ACCESS GRANTED",28,113,W-56,32,21,white,9,true,false)
+                    d.Detail=text("PREMIUM ACTIVE  •  NO KILL LIMIT",28,147,W-56,17,9,soft,8,true,false)
+                    pill(26,176,408,50,purpleLine,4,8)
+                    pill(28,178,404,46,dark,5,8)
+                    rail(42,179,376,1,{{54,36,108},{40,26,84},{28,18,62}},6,6)
+                    circle(52,201,8,color(96,54,200),6,1)
+                    circle(52,201,6,color(27,15,62),7,1)
+                    line(52,201,52,197,1.2,violetBright,8)
+                    line(52,201,55,203,1.2,violetBright,8)
+                    d.KeyTime=text("KEY EXPIRY : --:--:--",70,190,342,24,15,white,9,true,false,true)
+                    d.Devices=text("DEVICES : --/--",30,237,170,18,10,soft,8,true,false,true)
+                    d.Hint=text("PLAY SMART LIKE A PRO",250,237,180,18,9,violet,8,true,true)
                 end
                 local button=make("Button",d.Container);d.Button=button
-                local by=welcome and 356 or 364;local bh=64
-                local bx=42;local bw=W-84
-                pill(bx-2,by-2,bw+4,bh+4,purpleLine,4,10)
-                pill(bx,by,bw,bh,bright,5,10)
-                rail(bx+22,by+3,bw-44,2,{{226,198,255},{190,134,255},{150,92,246}},6,6)
+                local by=welcome and 264 or 276
+                local bh=welcome and 44 or 46
+                local bx=28;local bw=W-56
+                pill(bx-2,by-2,bw+4,bh+4,purpleLine,4,8)
+                pill(bx,by,bw,bh,bright,5,8)
+                rail(bx+20,by+3,bw-40,1,{{226,200,255},{190,136,255},{150,94,244}},6,6)
                 pcall(function() button:SetBackgroundColor(color(255,255,255,0)) end)
                 visibility(button,enums.Visible)
                 local label=make("TextBlock",button)
                 label:SetText(welcome and "CONTINUE  →" or "SIGN IN")
-                style(label,19,white,true);visibility(label,passive)
+                style(label,welcome and 13 or 14,white,true);visibility(label,passive)
                 local labelSlot=button:AddChild(label)
                 pcall(function() labelSlot:SetHorizontalAlignment(2);labelSlot:SetVerticalAlignment(2) end)
                 add(button,bx,by,bw,bh,10,true)
                 if not welcome then
-                    line(34,552,W-34,552,1,panelLine,5)
-                    text("ZakPubgSkin",42,580,96,20,11,soft,8,true,false)
-                    circle(148,590,2,violet,8,1)
-                    text("@Zakarya_OP",158,580,140,20,11,violet,8,true,false)
-                    text("Get Key >",W-144,580,102,20,11,violet,8,true,true)
+                    line(28,H-68,W-28,H-68,1,panelLine,5)
+                    text("ZakPubgSkin",28,H-48,82,18,10,soft,8,true,false)
+                    circle(112,H-39,1.7,violet,8,1)
+                    text("@Zakarya_OP",120,H-48,120,18,10,violet,8,true,false)
+                    text("Get Key >",W-112,H-48,84,18,10,violet,8,true,true)
                 end
                 d.Event=button.OnClicked
                 d.Handle=d.Event:Add(function()
